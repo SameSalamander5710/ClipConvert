@@ -1,6 +1,6 @@
 // UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
 import tools from "./tools/index.js";
-import { UserError, pickCol, detectDelimiter, delimLabel } from "./core.js";
+import { UserError, pickCol, detectDelimiter, delimLabel, decodeBytes } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "clipconvert.v1";
@@ -157,8 +157,8 @@ function fitTabs(el) {
 
 function convert() {
   refreshOptions();
-  const lines = inp.value === "" ? 0 : inp.value.split("\n").length;
-  const o = opts[tool.id], info = [];
+  const lines = inp.value === "" ? 0 : inp.value.replace(/\n$/, "").split("\n").length;
+  const o = opts[tool.id], info = source ? [source] : [];
   if (lines) info.push(`${lines} line${lines === 1 ? "" : "s"}`);
   if (lines && o.inDelim === "auto") info.push(`detected: ${delimLabel(detectDelimiter(inp.value))}`);
   $("inInfo").textContent = info.join(" - ");
@@ -219,6 +219,26 @@ function setInput(text, from = "") {
   inp.value = text; source = from;
   record(false); convert();
 }
+
+// Load a file into the input. A drop works anywhere on the page, so a miss never opens the file in the tab.
+async function loadFile(file) {
+  const warn = (msg) => { status.textContent = msg; status.classList.add("warn"); };
+  if (file.size > 50e6) return warn(`${file.name} is larger than 50 MB.`);
+  const text = decodeBytes(await file.arrayBuffer());
+  if (text.includes("\u0000")) return warn(`${file.name} does not look like a text file.`);
+  setInput(text, file.name);
+}
+const dropPane = inp.closest(".pane");
+const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+let dragDepth = 0;
+addEventListener("dragenter", (e) => { if (hasFiles(e)) { dragDepth++; dropPane.classList.add("drop"); } });
+addEventListener("dragleave", (e) => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; dropPane.classList.remove("drop"); } });
+addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; dropPane.classList.remove("drop");
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
 
 async function copy() {
   const btn = $("copy");

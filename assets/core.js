@@ -24,6 +24,12 @@ export function delimOptions(extraOut = []) {
   ];
 }
 
+// Decode file bytes: UTF-8 first (a BOM is dropped), else Windows-1252 (German Excel CSV).
+export function decodeBytes(buf) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+  catch { return new TextDecoder("windows-1252").decode(buf); }
+}
+
 export const normalize = (t) => t.replace(/\r\n?/g, "\n");
 
 export function detectDelimiter(text) {
