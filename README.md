@@ -6,11 +6,11 @@ Hosted version: https://SameSalamander5710.github.io/ClipConvert/
 
 ## Tools
 
-- **Long / wide**: tidy long data (python, R) to one column per group (GraphPad, Excel), and back. Optional ID column for paired or repeated data. Values are kept as text, so numbers are never reformatted.
+- **Long / wide**: tidy long data (python, R) to one column per group (GraphPad, Excel), and back. Optional ID column for paired or repeated data, with a choice to keep the first, keep the last or join repeated values. Values are kept as text, so numbers are never reformatted.
 - **Column to table**: cut a pasted column into a table, with a break every N items or at blank lines. 9 rows with a break of 3 gives a 3 x 3 table. Each group can become a row or a column.
 - **Delimiters**: comma, tab, semicolon, space, pipe or custom, in and out. Also splits one long comma row into columns (or one value per line), swaps rows and columns, and swaps decimal comma and point.
 
-Both text boxes are editable. Options are remembered in your browser. Output uses tabs by default, so it pastes straight into Excel and GraphPad.
+Both text boxes are editable. The input box is shared by all tools, so paste once and try each tab, or chain tools with "Use as input". Clear, Example, Paste and Use as input can be undone with Ctrl+Z. The input line shows which delimiter Auto-detect picked. Options are remembered in your browser. Output uses tabs by default, so it pastes straight into Excel and GraphPad.
 
 ## Run locally
 
