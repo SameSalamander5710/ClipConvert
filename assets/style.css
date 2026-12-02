@@ -59,6 +59,10 @@ input[type="text"] { width: 8rem; }
 .btn { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken);
   color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
+.btn.icon { display: grid; place-items: center; padding: .3rem .45rem; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:disabled:hover { border-color: var(--line); }
+.bar .sep { width: 1px; height: 1.1rem; margin: 0 .15rem; background: var(--line); }
 .btn.primary { border-color: var(--brand); background: var(--brand); color: var(--on-brand); font-weight: 600; }
 textarea { flex: 1; min-height: 0; padding: .7rem .85rem; border: 0; outline: none; resize: none; overflow: auto;
   background: transparent; color: var(--ink); font: 13.5px/1.5 var(--mono); white-space: pre; tab-size: 8; }

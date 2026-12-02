@@ -158,10 +158,10 @@ function fitTabs(el) {
 function convert() {
   refreshOptions();
   const lines = inp.value === "" ? 0 : inp.value.split("\n").length;
-  let info = lines ? `${lines} line${lines === 1 ? "" : "s"}` : "";
-  const o = opts[tool.id];
-  if (lines && o.inDelim === "auto") info += ` - detected: ${delimLabel(detectDelimiter(inp.value))}`;
-  $("inInfo").textContent = info;
+  const o = opts[tool.id], info = [];
+  if (lines) info.push(`${lines} line${lines === 1 ? "" : "s"}`);
+  if (lines && o.inDelim === "auto") info.push(`detected: ${delimLabel(detectDelimiter(inp.value))}`);
+  $("inInfo").textContent = info.join(" - ");
   let res;
   if (inp.value.trim() === "") res = { text: "", info: "Paste data on the left to convert it.", warn: "" };
   else {
@@ -185,17 +185,39 @@ function schedule() {
   requestAnimationFrame(() => { pending = false; convert(); });
 }
 
-// Replace the input text but keep the browser undo stack (Ctrl+Z). Touch screens
-// and huge text set the value directly: focus opens the keyboard, and insertText is slow.
-const touch = matchMedia("(pointer: coarse)").matches;
-function setInput(text) {
-  let done = false;
-  if (!touch && text.length < 200000) {
-    inp.focus(); inp.select();
-    done = text === "" ? document.execCommand("delete") : document.execCommand("insertText", false, text);
-  }
-  if (!done) inp.value = text;
-  convert();
+// Input history: snapshots of the text, so the buttons and Ctrl+Z work the same on every device.
+// Fast typing merges into one step. Only the last 100 steps (about 20 MB of text) are kept.
+const hist = { stack: [{ t: "", s: "" }], at: 0, typedAt: 0 };
+let source = "";
+
+function record(typing) {
+  const top = hist.stack[hist.at];
+  if (inp.value === top.t) return;
+  const step = { t: inp.value, s: source }, now = Date.now();
+  if (typing && hist.at > 0 && now - hist.typedAt < 1000) hist.stack[hist.at] = step;
+  else { hist.stack.splice(hist.at + 1, Infinity, step); hist.at++; }
+  hist.typedAt = typing ? now : 0;
+  const size = () => hist.stack.reduce((n, x) => n + x.t.length, 0);
+  while (hist.stack.length > 2 && (hist.stack.length > 100 || size() > 2e7)) { hist.stack.shift(); hist.at--; }
+  updateHistory();
+}
+
+function updateHistory() {
+  $("undo").disabled = hist.at === 0;
+  $("redo").disabled = hist.at === hist.stack.length - 1;
+}
+
+function step(delta) {
+  const at = hist.at + delta;
+  if (at < 0 || at >= hist.stack.length) return;
+  hist.at = at; hist.typedAt = 0;
+  ({ t: inp.value, s: source } = hist.stack[at]);
+  convert(); updateHistory();
+}
+
+function setInput(text, from = "") {
+  inp.value = text; source = from;
+  record(false); convert();
 }
 
 async function copy() {
@@ -207,7 +229,19 @@ async function copy() {
 }
 
 // Wire up
-inp.addEventListener("input", schedule);
+const TYPING = ["insertText", "deleteContentBackward", "deleteContentForward"];
+inp.addEventListener("input", (e) => { record(TYPING.includes(e.inputType)); schedule(); });
+inp.addEventListener("beforeinput", (e) => {
+  if (e.inputType === "historyUndo" || e.inputType === "historyRedo") { e.preventDefault(); step(e.inputType === "historyUndo" ? -1 : 1); }
+});
+// Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y work anywhere, except when editing the output or an option field.
+addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target === out || e.target.matches?.("input[type=text], input[type=number]")) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" || (k === "y" && !e.metaKey)) { e.preventDefault(); step(k === "z" && !e.shiftKey ? -1 : 1); }
+});
+$("undo").addEventListener("click", () => step(-1));
+$("redo").addEventListener("click", () => step(1));
 out.addEventListener("input", () => fitTabs(out));
 inp.addEventListener("paste", () => { justPasted = true; });
 $("copy").addEventListener("click", copy);
