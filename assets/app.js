@@ -1,4 +1,4 @@
-// UI shell: tabs, auto-built option controls, live conversion, copy and paste.
+// UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
 import tools from "./tools/index.js";
 import { UserError, pickCol } from "./core.js";
 
@@ -11,7 +11,6 @@ const store = {
 
 const saved = store.get();
 const opts = saved.opts || {};
-const texts = {};
 let tool = tools[0];
 let controls = {};
 let pending = false, justPasted = false;
@@ -41,7 +40,6 @@ for (const t of tools) {
 
 function select(id) {
   if (!tools.some((t) => t.id === id)) id = tools[0].id;
-  texts[tool.id] = { inp: inp.value, out: out.value };
   tool = tools.find((t) => t.id === id);
   opts[tool.id] ||= {};
   for (const d of tool.options) if (opts[tool.id][d.id] === undefined) opts[tool.id][d.id] = d.default;
@@ -50,8 +48,6 @@ function select(id) {
   $("blurb").textContent = tool.blurb;
   if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
   buildOptions();
-  inp.value = texts[id]?.inp ?? "";
-  out.value = texts[id]?.out ?? "";
   convert();
   persist();
 }
