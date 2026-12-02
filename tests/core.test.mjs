@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parse, toText, detectDelimiter, delimLabel, decodeBytes, WS, pickCol } from "../assets/core.js";
+import { parse, toText, detectDelimiter, delimLabel, decodeBytes, parseVersion, WS, pickCol } from "../assets/core.js";
 
 test("parse handles quotes, embedded delimiters and newlines", () => {
   assert.deepEqual(parse('a,"b,c","d ""x"" e"\n1,2,3', ","), [["a", "b,c", 'd "x" e'], ["1", "2", "3"]]);
@@ -51,6 +51,10 @@ test("delimLabel names the detected delimiter", () => {
 test("decodeBytes reads UTF-8, drops a BOM and falls back to Windows-1252", () => {
   assert.equal(decodeBytes(Buffer.from("\ufeffM\u00fcller;1", "utf8")), "M\u00fcller;1");
   assert.equal(decodeBytes(Buffer.from([0x4d, 0xfc, 0x6c, 0x6c, 0x65, 0x72])), "M\u00fcller");
+});
+test("parseVersion reads the project version", () => {
+  assert.equal(parseVersion('[project]\nname = "x"\nversion = "1.2.3"\nrequires-python = ">=3.12"'), "1.2.3");
+  assert.equal(parseVersion("no version here"), "");
 });
 test("pickCol", () => {
   assert.equal(pickCol("last", 4), 3);

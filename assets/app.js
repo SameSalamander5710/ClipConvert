@@ -1,6 +1,6 @@
 // UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
 import tools from "./tools/index.js";
-import { UserError, pickCol, detectDelimiter, delimLabel, decodeBytes } from "./core.js";
+import { UserError, pickCol, detectDelimiter, delimLabel, decodeBytes, parseVersion } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "clipconvert.v1";
@@ -299,3 +299,9 @@ $("paste").addEventListener("click", async () => {
 addEventListener("hashchange", () => select(location.hash.slice(1)));
 
 select(location.hash.slice(1) || saved.tool || tools[0].id);
+
+// Show the project version. It is read from pyproject.toml, so it is set in one place.
+fetch("pyproject.toml")
+  .then((r) => (r.ok ? r.text() : ""))
+  .then((t) => { const v = parseVersion(t); if (v) $("version").textContent = "v" + v; })
+  .catch(() => { /* no version line, for example on file:// */ });

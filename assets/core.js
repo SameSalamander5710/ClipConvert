@@ -30,6 +30,9 @@ export function decodeBytes(buf) {
   catch { return new TextDecoder("windows-1252").decode(buf); }
 }
 
+// Read the version from the text of pyproject.toml.
+export const parseVersion = (toml) => toml.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "";
+
 export const normalize = (t) => t.replace(/\r\n?/g, "\n");
 
 export function detectDelimiter(text) {
