@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parse, toText, detectDelimiter, WS, pickCol } from "../assets/core.js";
+import { parse, toText, detectDelimiter, delimLabel, WS, pickCol } from "../assets/core.js";
 
 test("parse handles quotes, embedded delimiters and newlines", () => {
   assert.deepEqual(parse('a,"b,c","d ""x"" e"\n1,2,3', ","), [["a", "b,c", 'd "x" e'], ["1", "2", "3"]]);
@@ -37,6 +37,11 @@ test("detectDelimiter", () => {
   assert.equal(detectDelimiter("a, b, c, d"), ",");
   assert.equal(detectDelimiter("a b c\n1 2 3"), WS);
   assert.equal(detectDelimiter("single"), "\t");
+});
+test("delimLabel names the detected delimiter", () => {
+  assert.equal(delimLabel(detectDelimiter("a;b\n1;2")), "Semicolon");
+  assert.equal(delimLabel(detectDelimiter("a b\n1 2")), "Space(s)");
+  assert.equal(delimLabel("\t"), "Tab");
 });
 test("pickCol", () => {
   assert.equal(pickCol("last", 4), 3);

@@ -1,6 +1,6 @@
 // UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
 import tools from "./tools/index.js";
-import { UserError, pickCol } from "./core.js";
+import { UserError, pickCol, detectDelimiter, delimLabel } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "clipconvert.v1";
@@ -116,7 +116,10 @@ function refreshOptions() {
 function convert() {
   refreshOptions();
   const lines = inp.value === "" ? 0 : inp.value.split("\n").length;
-  $("inInfo").textContent = lines ? `${lines} line${lines === 1 ? "" : "s"}` : "";
+  let info = lines ? `${lines} line${lines === 1 ? "" : "s"}` : "";
+  const o = opts[tool.id];
+  if (lines && o.inDelim === "auto") info += ` - detected: ${delimLabel(detectDelimiter(inp.value))}`;
+  $("inInfo").textContent = info;
   let res;
   if (inp.value.trim() === "") res = { text: "", info: "Paste data on the left to convert it.", warn: "" };
   else {

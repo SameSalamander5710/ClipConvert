@@ -41,6 +41,11 @@ export function detectDelimiter(text) {
   return lines.some((l) => /\s/.test(l.trim())) ? WS : "\t";
 }
 
+export function delimLabel(d) {
+  if (d === WS) return "Space(s)";
+  return { "\t": "Tab", ",": "Comma", ";": "Semicolon", "|": "Pipe" }[d] ?? d;
+}
+
 export function resolveInDelim(o, text) {
   const k = o.inDelim || "auto";
   if (k === "auto") return detectDelimiter(text);
