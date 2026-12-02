@@ -1,16 +1,14 @@
 // Long format <-> wide format.
-import { parse, toText, width, resolveInDelim, resolveOutDelim, pickCol, delimOptions, UserError } from "../core.js";
+import { parse, toText, columnNames, resolveInDelim, resolveOutDelim, pickCol, delimOptions, UserError } from "../core.js";
 
 const LONG = "group\tvalue\nControl\t4.2\nControl\t5.1\nDrug A\t6.3\nDrug A\t7.0\nDrug A\t6.8\nDrug B\t8.4\nDrug B\t9.1";
 const WIDE = "Control\tDrug A\tDrug B\n4.2\t6.3\t8.4\n5.1\t7.0\t9.1\n\t6.8\t";
 
-const names = (rows, header) =>
-  Array.from({ length: width(rows) }, (_, i) => (header && rows[0] && rows[0][i]) || `Column ${i + 1}`);
 const isLong = (o) => o.direction !== "wide2long";
 
 function longToWide(rows, o) {
   const header = o.header !== false;
-  const nm = names(rows, header), n = nm.length;
+  const nm = columnNames(rows, header), n = nm.length;
   if (n < 2) throw new UserError("Need at least 2 columns: a group column and a value column.");
   const g = pickCol(o.groupCol, n, "first"), v = pickCol(o.valueCol, n, "last"), id = pickCol(o.idCol, n, "none");
   if (g === v || g === id || v === id) throw new UserError("Pick different columns for group, value and ID.");
@@ -54,7 +52,7 @@ function longToWide(rows, o) {
 
 function wideToLong(rows, o) {
   const header = o.header !== false, idFirst = !!o.idFirst;
-  const nm = names(rows, header), n = nm.length;
+  const nm = columnNames(rows, header), n = nm.length;
   const data = header ? rows.slice(1) : rows;
   const out = o.outHeader === false ? [] : [[...(idFirst ? [nm[0]] : []), "group", "value"]];
   // Column by column, like pandas melt.
@@ -86,7 +84,7 @@ export default {
     ...delimOptions(),
   ],
   example: (o) => (isLong(o) ? LONG : WIDE),
-  columns: (text, o) => names(parse(text, resolveInDelim(o, text)), o.header !== false),
+  columns: (text, o) => columnNames(parse(text, resolveInDelim(o, text)), o.header !== false),
   run(text, o) {
     const rows = parse(text, resolveInDelim(o, text));
     const res = isLong(o) ? longToWide(rows, o) : wideToLong(rows, o);

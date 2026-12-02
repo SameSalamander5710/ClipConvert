@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import reshape from "../assets/tools/reshape.js";
 import breaks from "../assets/tools/breaks.js";
 import delimiter from "../assets/tools/delimiter.js";
+import clean from "../assets/tools/clean.js";
 
 const run = (tool, text, o = {}) => {
   const full = {};
@@ -80,4 +81,39 @@ test("delimiters: transpose and custom delimiter", () => {
 });
 test("delimiters: output quotes cells holding the delimiter", () => {
   assert.equal(run(delimiter, 'x\t"p,q"', { outDelim: "comma" }).text, 'x,"p,q"');
+});
+
+const SRC = "name\tscore\n  Zoe \t10\nanna\t 2\n\nBob\t33\nanna\t2\nZoe\t10";
+test("clean: trims, drops empty rows and reports it", () => {
+  const r = run(clean, SRC);
+  assert.equal(r.text, "name\tscore\nZoe\t10\nanna\t2\nBob\t33\nanna\t2\nZoe\t10");
+  assert.match(r.info, /removed 1 empty row$/);
+});
+test("clean: space modes", () => {
+  assert.equal(run(clean, " a   b ", { header: false, inDelim: "tab", space: "keep" }).text, " a   b ");
+  assert.equal(run(clean, " a   b ", { header: false, inDelim: "tab", space: "trim" }).text, "a   b");
+  assert.equal(run(clean, " a   b ", { header: false, inDelim: "tab", space: "collapse" }).text, "a b");
+});
+test("clean: removes duplicate rows, or duplicates by key column", () => {
+  const whole = run(clean, SRC, { dedupe: true });
+  assert.equal(whole.text, "name\tscore\nZoe\t10\nanna\t2\nBob\t33");
+  assert.match(whole.info, /2 duplicates/);
+  const byName = run(clean, "n\tv\nx\t1\ny\t2\nx\t3", { dedupe: true, keyCol: "0" });
+  assert.equal(byName.text, "n\tv\nx\t1\ny\t2");
+});
+test("clean: sort keeps the header, numbers by value, empty cells last", () => {
+  const src = "k\tv\na\t10\nb\t2\nc\t\nd\t1,5";
+  assert.equal(run(clean, src, { sortCol: "1" }).text, "k\tv\nd\t1,5\nb\t2\na\t10\nc\t");
+  assert.equal(run(clean, src, { sortCol: "1", order: "desc" }).text, "k\tv\na\t10\nb\t2\nd\t1,5\nc\t");
+});
+test("clean: sort text naturally and ignoring case, numbers before text", () => {
+  const r = run(clean, "item10\nItem2\napple\n7\nitem1", { header: false, sortCol: "0" });
+  assert.equal(r.text, "7\napple\nitem1\nItem2\nitem10");
+});
+test("clean: dedupe runs before sort, header is never sorted or removed", () => {
+  const r = run(clean, "n\nb\na\nb\nn", { dedupe: true, sortCol: "0" });
+  assert.equal(r.text, "n\na\nb\nn");
+});
+test("clean: reads and writes other delimiters", () => {
+  assert.equal(run(clean, "b;2\na;1", { header: false, sortCol: "0", outDelim: "comma" }).text, "a,1\nb,2");
 });

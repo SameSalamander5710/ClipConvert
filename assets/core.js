@@ -125,6 +125,10 @@ export function toText(rows, delim) {
 
 export const width = (rows) => rows.reduce((m, r) => Math.max(m, r.length), 0);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+// Column names from the header row, or "Column 1", "Column 2" ... when there is none.
+export const columnNames = (rows, header) =>
+  Array.from({ length: width(rows) }, (_, i) => (header && rows[0] && rows[0][i]) || `Column ${i + 1}`);
+
 export const shape = (rows) => `${plural(rows.length, "row")} x ${plural(width(rows), "column")}`;
 
 // Resolve a column setting to an index. Returns -1 for "none".

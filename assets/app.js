@@ -130,7 +130,7 @@ function refreshOptions() {
     const key = names.join("\u0001");
     if (c.key !== key) {
       const choices = names.map((n, i) => [String(i), n]);
-      if (c.d.allowNone) choices.unshift(["", "(none)"]);
+      if (c.d.allowNone) choices.unshift(["", c.d.noneLabel || "(none)"]);
       c.el.replaceChildren(...choices.map(([v, l]) => new Option(l, v)));
       c.key = key;
     }
