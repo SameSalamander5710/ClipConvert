@@ -117,3 +117,29 @@ test("clean: dedupe runs before sort, header is never sorted or removed", () => 
 test("clean: reads and writes other delimiters", () => {
   assert.equal(run(clean, "b;2\na;1", { header: false, sortCol: "0", outDelim: "comma" }).text, "a,1\nb,2");
 });
+
+test("clean: reverse row order keeps the header on top", () => {
+  const r = run(clean, "h\n1\n2\n3", { reverse: "rows" });
+  assert.equal(r.text, "h\n3\n2\n1");
+  assert.match(r.info, /reversed rows$/);
+});
+test("clean: reverse column order flips the header too", () => {
+  assert.equal(run(clean, "a\tb\tc\n1\t2\t3", { reverse: "cols" }).text, "c\tb\ta\n3\t2\t1");
+});
+test("clean: reverse rows and columns together", () => {
+  const r = run(clean, "a\tb\n1\t2\n3\t4", { header: false, reverse: "both" });
+  assert.equal(r.text, "4\t3\n2\t1\nb\ta");
+});
+test("clean: short rows stay in line when columns are reversed", () => {
+  assert.equal(run(clean, "a\tb\tc\n1\t2", { header: false, reverse: "cols" }).text, "c\tb\ta\n\t2\t1");
+});
+test("clean: reverse runs after sort and dedupe, columns as pasted", () => {
+  const r = run(clean, "n\tv\nb\t1\na\t2\nb\t3", { dedupe: true, keyCol: "0", sortCol: "0", reverse: "rows" });
+  assert.equal(r.text, "n\tv\nb\t1\na\t2");
+  const c = run(clean, "n\tv\nb\t2\na\t1", { sortCol: "1", reverse: "cols" });
+  assert.equal(c.text, "v\tn\n1\ta\n2\tb");
+});
+test("clean: info lists removals and reversals together", () => {
+  const r = run(clean, "h\n1\n\n2", { reverse: "rows" });
+  assert.match(r.info, /removed 1 empty row, reversed rows$/);
+});
