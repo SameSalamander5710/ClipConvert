@@ -113,6 +113,18 @@ function refreshOptions() {
   for (const c of Object.values(controls)) c.wrap.hidden = c.d.showIf ? !c.d.showIf(o) : false;
 }
 
+// Set tab stops to the widest cell, so tab-separated columns line up in the boxes.
+// Only the first 2000 lines count, and cells over 40 characters stay unaligned.
+function fitTabs(el) {
+  let max = -1;
+  for (const line of el.value.split("\n", 2000)) {
+    if (!line.includes("\t")) continue;
+    const cells = line.split("\t");
+    for (let i = 0; i < cells.length - 1; i++) if (cells[i].length > max) max = cells[i].length;
+  }
+  el.style.tabSize = max < 0 ? "" : Math.min(Math.max(max + 2, 4), 40);
+}
+
 function convert() {
   refreshOptions();
   const lines = inp.value === "" ? 0 : inp.value.split("\n").length;
@@ -130,6 +142,7 @@ function convert() {
     }
   }
   out.value = res.text;
+  fitTabs(inp); fitTabs(out);
   status.textContent = res.warn || res.info || "";
   status.classList.toggle("warn", !!res.warn);
   if (justPasted && $("auto").checked && res.text) copy();
@@ -165,6 +178,7 @@ async function copy() {
 
 // Wire up
 inp.addEventListener("input", schedule);
+out.addEventListener("input", () => fitTabs(out));
 inp.addEventListener("paste", () => { justPasted = true; });
 $("copy").addEventListener("click", copy);
 $("auto").addEventListener("change", persist);
