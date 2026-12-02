@@ -43,6 +43,15 @@ test("long to wide with ID pivots and warns on repeats", () => {
   assert.equal(r.text, "id\tx\ty\ns1\t1\t2\ns2\t9\t");
   assert.match(r.warn, /1 repeated/);
 });
+test("long to wide: repeated ID + group can keep first or join", () => {
+  const src = "id,cond,val\ns1,x,1\ns1,x,2\ns1,x,3";
+  const o = { groupCol: "1", valueCol: "2", idCol: "0" };
+  assert.equal(run(reshape, src, { ...o, dups: "first" }).text, "id\tx\ns1\t1");
+  const joined = run(reshape, src, { ...o, dups: "join", outDelim: "tab" });
+  assert.equal(joined.text, "id\tx\ns1\t1; 2; 3");
+  assert.equal(joined.warn, "");
+  assert.match(joined.info, /2 repeats joined/);
+});
 test("long to wide rejects equal columns", () => {
   assert.throws(() => run(reshape, "a,b\n1,2", { groupCol: "0", valueCol: "0" }), /different columns/);
 });

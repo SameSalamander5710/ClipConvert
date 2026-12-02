@@ -38,13 +38,18 @@ function longToWide(rows, o) {
     const k = r[g] ?? "", key = r[id] ?? "";
     keys.add(k);
     if (!ids.has(key)) ids.set(key, new Map());
-    if (ids.get(key).has(k)) dup++;
-    ids.get(key).set(k, r[v] ?? "");
+    const rec = ids.get(key), val = r[v] ?? "";
+    if (rec.has(k)) {
+      dup++;
+      if (o.dups === "join") rec.set(k, [rec.get(k), val].filter((x) => x !== "").join("; "));
+      else if (o.dups !== "first") rec.set(k, val);
+    } else rec.set(k, val);
   }
   const gk = [...keys];
   const out = [[nm[id], ...gk], ...[...ids].map(([key, rec]) => [key, ...gk.map((k) => rec.get(k) ?? "")])];
-  const warn = dup ? `${dup} repeated ID + group pairs: kept the last value. Use another ID column or none.` : "";
-  return { rows: out, info: `${ids.size} IDs x ${gk.length} groups`, warn };
+  const joined = o.dups === "join";
+  const warn = dup && !joined ? `${dup} repeated ID + group pairs: kept the ${o.dups === "first" ? "first" : "last"} value. Pick "Join" to keep all.` : "";
+  return { rows: out, info: `${ids.size} IDs x ${gk.length} groups` + (dup && joined ? `, ${dup} repeats joined` : ""), warn };
 }
 
 function wideToLong(rows, o) {
@@ -73,6 +78,9 @@ export default {
     { id: "groupCol", label: "Group column", type: "column", default: "first", showIf: isLong },
     { id: "valueCol", label: "Value column", type: "column", default: "last", showIf: isLong },
     { id: "idCol", label: "ID column (optional)", type: "column", allowNone: true, default: "none", showIf: isLong },
+    { id: "dups", label: "Repeated ID + group", type: "select", default: "last",
+      choices: [["last", "Keep last"], ["first", "Keep first"], ["join", "Join with ;"]],
+      showIf: (o) => isLong(o) && !["", "none", undefined].includes(o.idCol) },
     { id: "idFirst", label: "First column is an ID", type: "checkbox", default: false, showIf: (o) => !isLong(o) },
     { id: "outHeader", label: "Add header row", type: "checkbox", default: true, showIf: (o) => !isLong(o) },
     ...delimOptions(),
