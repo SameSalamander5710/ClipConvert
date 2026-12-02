@@ -45,6 +45,6 @@ export default {
     const rows = o.target === "col"
       ? Array.from({ length: h }, (_, r) => groups.map((g) => g[r] ?? ""))
       : groups.map((g) => Array.from({ length: h }, (_, c) => g[c] ?? ""));
-    return { text: toText(rows, resolveOutDelim(o)), info: shape(rows) + ` from ${lines.filter((l) => l !== "").length} items`, warn };
+    return { text: toText(rows, resolveOutDelim(o)), info: shape(rows) + ` from ${groups.reduce((n, g) => n + g.length, 0)} items`, warn };
   },
 };

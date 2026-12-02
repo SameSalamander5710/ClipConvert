@@ -23,6 +23,12 @@ test("column to table: pads last group and warns", () => {
   assert.equal(r.text, "a\tb\tc\nd\t\t");
   assert.match(r.warn, /1 of 3/);
 });
+test("column to table: item count includes kept blank lines", () => {
+  const r = run(breaks, "a\n\nb\nc", { size: 2, skipBlank: false });
+  assert.equal(r.text, "a\t\nb\tc");
+  assert.match(r.info, /from 4 items/);
+  assert.match(run(breaks, "a\n\nb\nc", { size: 2 }).info, /from 3 items/);
+});
 test("column to table: breaks at blank lines", () => {
   const r = run(breaks, "a\nb\n\n\nc\nd\ne", { mode: "blank" });
   assert.equal(r.text, "a\tb\t\nc\td\te");
