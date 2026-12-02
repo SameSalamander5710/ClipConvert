@@ -31,7 +31,8 @@ const persist = () => {
 const tabs = $("tabs");
 for (const t of tools) {
   const b = document.createElement("button");
-  b.className = "tab"; b.type = "button"; b.role = "tab"; b.id = "tab-" + t.id;
+  b.className = "tab"; b.type = "button"; b.id = "tab-" + t.id;
+  b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel");
   b.innerHTML = `${t.name}<small></small>`;
   b.querySelector("small").textContent = t.short;
   b.addEventListener("click", () => select(t.id));
@@ -43,7 +44,12 @@ function select(id) {
   tool = tools.find((t) => t.id === id);
   opts[tool.id] ||= {};
   for (const d of tool.options) if (opts[tool.id][d.id] === undefined) opts[tool.id][d.id] = d.default;
-  for (const b of tabs.children) b.setAttribute("aria-selected", String(b.id === "tab-" + id));
+  for (const b of tabs.children) {
+    const on = b.id === "tab-" + id;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  $("panel").setAttribute("aria-labelledby", "tab-" + id);
   $("title").textContent = tool.name;
   $("blurb").textContent = tool.blurb;
   if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
@@ -51,6 +57,16 @@ function select(id) {
   convert();
   persist();
 }
+
+// Arrow keys, Home and End move between tabs (ARIA tabs pattern).
+tabs.addEventListener("keydown", (e) => {
+  const i = tools.indexOf(tool);
+  const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tools.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  select(tools[(next + tools.length) % tools.length].id);
+  $("tab-" + tool.id).focus();
+});
 
 // Option controls are built from the tool definition.
 function buildOptions() {
