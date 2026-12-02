@@ -1,0 +1,17 @@
+[project]
+name = "clipconvert"
+version = "0.1.0"
+description = "Fast clipboard data converters that run in the browser (GitHub Pages)"
+readme = "README.md"
+authors = [
+    { name = "SameSalamander5710", email = "jiffin000@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+clipconvert = "clipconvert:main"
+
+[build-system]
+requires = ["uv_build>=0.9.0,<0.13.0"]
+build-backend = "uv_build"

@@ -1,0 +1,172 @@
+// UI shell: tabs, auto-built option controls, live conversion, copy and paste.
+import tools from "./tools/index.js";
+import { UserError, pickCol } from "./core.js";
+
+const $ = (id) => document.getElementById(id);
+const KEY = "clipconvert.v1";
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
+  set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* ignore */ } },
+};
+
+const saved = store.get();
+const opts = saved.opts || {};
+const texts = {};
+let tool = tools[0];
+let controls = {};
+let pending = false, justPasted = false;
+
+const inp = $("in"), out = $("out"), status = $("status");
+$("auto").checked = !!saved.auto;
+
+const persist = () => {
+  const clean = {};
+  for (const t of tools) {
+    clean[t.id] = {};
+    for (const d of t.options) if (d.type !== "column" && opts[t.id]?.[d.id] !== undefined) clean[t.id][d.id] = opts[t.id][d.id];
+  }
+  store.set({ tool: tool.id, opts: clean, auto: $("auto").checked });
+};
+
+// Tabs
+const tabs = $("tabs");
+for (const t of tools) {
+  const b = document.createElement("button");
+  b.className = "tab"; b.type = "button"; b.role = "tab"; b.id = "tab-" + t.id;
+  b.innerHTML = `${t.name}<small></small>`;
+  b.querySelector("small").textContent = t.short;
+  b.addEventListener("click", () => select(t.id));
+  tabs.append(b);
+}
+
+function select(id) {
+  if (!tools.some((t) => t.id === id)) id = tools[0].id;
+  texts[tool.id] = { inp: inp.value, out: out.value };
+  tool = tools.find((t) => t.id === id);
+  opts[tool.id] ||= {};
+  for (const d of tool.options) if (opts[tool.id][d.id] === undefined) opts[tool.id][d.id] = d.default;
+  for (const b of tabs.children) b.setAttribute("aria-selected", String(b.id === "tab-" + id));
+  $("title").textContent = tool.name;
+  $("blurb").textContent = tool.blurb;
+  if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
+  buildOptions();
+  inp.value = texts[id]?.inp ?? "";
+  out.value = texts[id]?.out ?? "";
+  convert();
+  persist();
+}
+
+// Option controls are built from the tool definition.
+function buildOptions() {
+  const box = $("options");
+  box.replaceChildren();
+  controls = {};
+  const o = opts[tool.id];
+  for (const d of tool.options) {
+    const wrap = document.createElement("label");
+    wrap.className = "opt";
+    let el;
+    if (d.type === "checkbox") {
+      el = document.createElement("input"); el.type = "checkbox"; el.checked = !!o[d.id];
+      wrap.classList.add("check"); wrap.append(el, d.label);
+    } else {
+      const cap = document.createElement("span"); cap.textContent = d.label;
+      if (d.type === "text" || d.type === "number") {
+        el = document.createElement("input"); el.type = d.type; el.value = o[d.id] ?? "";
+        if (d.min !== undefined) el.min = d.min;
+      } else {
+        el = document.createElement("select");
+        if (d.type === "select") fill(el, d.choices, o[d.id]);
+      }
+      wrap.append(cap, el);
+    }
+    el.addEventListener("input", () => {
+      o[d.id] = d.type === "checkbox" ? el.checked : d.type === "number" ? (el.valueAsNumber || d.default) : el.value;
+      persist(); schedule();
+    });
+    controls[d.id] = { d, wrap, el, key: null };
+    box.append(wrap);
+  }
+}
+
+function fill(el, choices, value) {
+  el.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
+  el.value = value;
+}
+
+// Update column pickers from the input header, and hide options that do not apply.
+function refreshOptions() {
+  const o = opts[tool.id];
+  let names = [];
+  try { if (tool.columns) names = tool.columns(inp.value, o); } catch { /* bad delimiter setting */ }
+  for (const c of Object.values(controls)) {
+    if (c.d.type !== "column") continue;
+    const key = names.join("\u0001");
+    if (c.key !== key) {
+      const choices = names.map((n, i) => [String(i), n]);
+      if (c.d.allowNone) choices.unshift(["", "(none)"]);
+      c.el.replaceChildren(...choices.map(([v, l]) => new Option(l, v)));
+      c.key = key;
+    }
+    if (!names.length) continue;
+    let i = pickCol(o[c.d.id] ?? c.d.default, names.length, c.d.default);
+    if (i < 0 && !c.d.allowNone) i = pickCol(c.d.default, names.length);
+    c.el.value = i < 0 ? "" : String(i);
+    o[c.d.id] = c.el.value;
+  }
+  for (const c of Object.values(controls)) c.wrap.hidden = c.d.showIf ? !c.d.showIf(o) : false;
+}
+
+function convert() {
+  refreshOptions();
+  const lines = inp.value === "" ? 0 : inp.value.split("\n").length;
+  $("inInfo").textContent = lines ? `${lines} line${lines === 1 ? "" : "s"}` : "";
+  let res;
+  if (inp.value.trim() === "") res = { text: "", info: "Paste data on the left to convert it.", warn: "" };
+  else {
+    try { res = tool.run(inp.value, opts[tool.id]); }
+    catch (e) {
+      if (!(e instanceof UserError)) console.error(e);
+      res = { text: "", warn: e instanceof UserError ? e.message : "Unexpected error: " + e.message };
+    }
+  }
+  out.value = res.text;
+  status.textContent = res.warn || res.info || "";
+  status.classList.toggle("warn", !!res.warn);
+  if (justPasted && $("auto").checked && res.text) copy();
+  justPasted = false;
+}
+
+function schedule() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => { pending = false; convert(); });
+}
+
+async function copy() {
+  const btn = $("copy");
+  try { await navigator.clipboard.writeText(out.value); }
+  catch { out.select(); document.execCommand("copy"); }
+  btn.textContent = "Copied";
+  setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+}
+
+// Wire up
+inp.addEventListener("input", schedule);
+inp.addEventListener("paste", () => { justPasted = true; });
+$("copy").addEventListener("click", copy);
+$("auto").addEventListener("change", persist);
+$("useAsInput").addEventListener("click", () => { inp.value = out.value; convert(); inp.focus(); });
+$("clear").addEventListener("click", () => { inp.value = ""; convert(); inp.focus(); });
+$("example").addEventListener("click", () => {
+  const ex = tool.example;
+  inp.value = typeof ex === "function" ? ex(opts[tool.id]) : ex;
+  convert();
+});
+$("paste").addEventListener("click", async () => {
+  try { inp.value = await navigator.clipboard.readText(); justPasted = true; convert(); }
+  catch { status.textContent = "Clipboard access was blocked. Click in the input box and press Ctrl+V."; status.classList.add("warn"); }
+});
+addEventListener("hashchange", () => select(location.hash.slice(1)));
+
+select(location.hash.slice(1) || saved.tool || tools[0].id);

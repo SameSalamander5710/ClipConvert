@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClipConvert</title>
+  <meta name="description" content="Fast clipboard data converters that run in your browser: long/wide format, column to table, delimiters.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316324f'/%3E%3Cpath d='M9 10h14M9 16h14M9 22h8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <nav class="side" aria-label="Tools">
+      <div class="logo">ClipConvert<small>Runs in your browser. Nothing is uploaded.</small></div>
+      <div class="tabs" id="tabs" role="tablist" aria-orientation="vertical"></div>
+    </nav>
+    <main>
+      <header><h1 id="title"></h1><p id="blurb"></p></header>
+      <section class="options" id="options" aria-label="Options"></section>
+      <div class="panes">
+        <section class="pane">
+          <div class="bar">
+            <h2><label for="in">Input</label></h2>
+            <button class="btn" id="paste" type="button">Paste</button>
+            <button class="btn" id="example" type="button">Example</button>
+            <button class="btn" id="clear" type="button">Clear</button>
+          </div>
+          <textarea id="in" wrap="off" spellcheck="false" autocomplete="off" placeholder="Paste data here, or click Example."></textarea>
+          <div class="info" id="inInfo"></div>
+        </section>
+        <section class="pane">
+          <div class="bar">
+            <h2><label for="out">Output</label></h2>
+            <label class="auto" title="Copy the result right after you paste"><input type="checkbox" id="auto"> Auto-copy</label>
+            <button class="btn" id="useAsInput" type="button">Use as input</button>
+            <button class="btn primary" id="copy" type="button">Copy</button>
+          </div>
+          <textarea id="out" wrap="off" spellcheck="false" autocomplete="off"></textarea>
+          <div class="info" id="status" role="status"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <noscript>This tool needs JavaScript.</noscript>
+</body>
+</html>

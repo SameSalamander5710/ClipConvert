@@ -1,0 +1,119 @@
+// Shared helpers: parse and write delimited text, detect delimiters.
+
+export class UserError extends Error {}
+export const WS = Symbol("whitespace");
+
+export const IN_CHOICES = [
+  ["auto", "Auto-detect"], ["tab", "Tab"], ["comma", "Comma"], ["semicolon", "Semicolon"],
+  ["space", "Space(s)"], ["pipe", "Pipe |"], ["custom", "Custom..."],
+];
+export const OUT_CHOICES = [
+  ["tab", "Tab (Excel, GraphPad)"], ["comma", "Comma"], ["semicolon", "Semicolon"],
+  ["space", "Space"], ["pipe", "Pipe |"], ["custom", "Custom..."],
+];
+const CHARS = { tab: "\t", comma: ",", semicolon: ";", pipe: "|" };
+const unescape = (s) => s.replace(/\\t/g, "\t");
+
+// Delimiter options shared by all tools. Pass extra output choices if needed.
+export function delimOptions(extraOut = []) {
+  return [
+    { id: "inDelim", label: "Input delimiter", type: "select", choices: IN_CHOICES, default: "auto" },
+    { id: "inCustom", label: "Custom input", type: "text", default: "", showIf: (o) => o.inDelim === "custom" },
+    { id: "outDelim", label: "Output delimiter", type: "select", choices: [...OUT_CHOICES, ...extraOut], default: "tab" },
+    { id: "outCustom", label: "Custom output", type: "text", default: "", showIf: (o) => o.outDelim === "custom" },
+  ];
+}
+
+export const normalize = (t) => t.replace(/\r\n?/g, "\n");
+
+export function detectDelimiter(text) {
+  const lines = normalize(text).split("\n").filter((l) => l.trim() !== "").slice(0, 10);
+  let best = null, bestTotal = 0;
+  for (const c of ["\t", ";", "|", ","]) {
+    const counts = lines.map((l) => l.split(c).length - 1);
+    if (lines.length && counts.every((n) => n > 0 && n === counts[0])) return c;
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (total > bestTotal) { best = c; bestTotal = total; }
+  }
+  if (best) return best;
+  return lines.some((l) => /\s/.test(l.trim())) ? WS : "\t";
+}
+
+export function resolveInDelim(o, text) {
+  const k = o.inDelim || "auto";
+  if (k === "auto") return detectDelimiter(text);
+  if (k === "space") return WS;
+  if (k === "custom") {
+    if (!o.inCustom) throw new UserError("Type a custom input delimiter.");
+    return unescape(o.inCustom);
+  }
+  return CHARS[k];
+}
+
+export function resolveOutDelim(o) {
+  const k = o.outDelim || "tab";
+  if (k === "space") return " ";
+  if (k === "newline") return "\n";
+  if (k === "custom") {
+    if (!o.outCustom) throw new UserError("Type a custom output delimiter.");
+    return unescape(o.outCustom);
+  }
+  return CHARS[k];
+}
+
+// Split text to rows of cells. A quote only counts at the start of a cell.
+export function parse(text, delim) {
+  text = normalize(text);
+  let rows;
+  if (delim === WS) {
+    rows = text.split("\n").map((l) => (l.trim() === "" ? [""] : l.trim().split(/\s+/)));
+  } else {
+    rows = [];
+    const n = text.length;
+    let row = [], i = 0;
+    for (;;) {
+      let field = "";
+      if (text[i] === '"') {
+        i++;
+        for (;;) {
+          const q = text.indexOf('"', i);
+          if (q < 0) { field += text.slice(i); i = n; break; }
+          field += text.slice(i, q);
+          if (text[q + 1] === '"') { field += '"'; i = q + 2; } else { i = q + 1; break; }
+        }
+      }
+      let j = i;
+      while (j < n && text[j] !== "\n" && !text.startsWith(delim, j)) j++;
+      row.push(field + text.slice(i, j));
+      i = j;
+      if (i >= n) { rows.push(row); break; }
+      if (text[i] === "\n") { rows.push(row); row = []; i++; } else i += delim.length;
+    }
+  }
+  return trimEmptyRows(rows);
+}
+
+export function trimEmptyRows(rows) {
+  while (rows.length && rows[rows.length - 1].every((c) => c === "")) rows.pop();
+  return rows;
+}
+
+// Join rows to text. Quote a cell if it holds the delimiter, a quote or a line break.
+export function toText(rows, delim) {
+  const q = (c) => (c.includes(delim) || /["\n\r]/.test(c) ? '"' + c.replaceAll('"', '""') + '"' : c);
+  return rows.map((r) => r.map(q).join(delim)).join("\n");
+}
+
+export const width = (rows) => rows.reduce((m, r) => Math.max(m, r.length), 0);
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+export const shape = (rows) => `${plural(rows.length, "row")} x ${plural(width(rows), "column")}`;
+
+// Resolve a column setting to an index. Returns -1 for "none".
+export function pickCol(v, n, fallback = "first") {
+  if (v === undefined) v = fallback;
+  if (v === "" || v === "none") return -1;
+  if (v === "first") return 0;
+  if (v === "last") return n - 1;
+  const i = Number(v);
+  return Number.isInteger(i) && i >= 0 && i < n ? i : pickCol(fallback, n);
+}

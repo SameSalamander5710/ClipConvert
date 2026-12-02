@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import reshape from "../assets/tools/reshape.js";
+import breaks from "../assets/tools/breaks.js";
+import delimiter from "../assets/tools/delimiter.js";
+
+const run = (tool, text, o = {}) => {
+  const full = {};
+  for (const d of tool.options) full[d.id] = d.default;
+  return tool.run(text, { ...full, ...o });
+};
+
+test("column to table: 9 items, break 3 -> 3 x 3", () => {
+  const r = run(breaks, "1\n2\n3\n4\n5\n6\n7\n8\n9");
+  assert.equal(r.text, "1\t2\t3\n4\t5\t6\n7\t8\t9");
+});
+test("column to table: groups as columns", () => {
+  const r = run(breaks, "1\n2\n3\n4\n5\n6", { target: "col" });
+  assert.equal(r.text, "1\t4\n2\t5\n3\t6");
+});
+test("column to table: pads last group and warns", () => {
+  const r = run(breaks, "a\nb\nc\nd", { size: 3 });
+  assert.equal(r.text, "a\tb\tc\nd\t\t");
+  assert.match(r.warn, /1 of 3/);
+});
+test("column to table: breaks at blank lines", () => {
+  const r = run(breaks, "a\nb\n\n\nc\nd\ne", { mode: "blank" });
+  assert.equal(r.text, "a\tb\t\nc\td\te");
+});
+test("long to wide without ID gives ragged columns", () => {
+  const r = run(reshape, "g,v\nA,1\nA,2\nB,3\nA,4");
+  assert.equal(r.text, "A\tB\n1\t3\n2\t\n4\t");
+});
+test("long to wide with ID pivots and warns on repeats", () => {
+  const src = "id,cond,val\ns1,x,1\ns1,y,2\ns2,x,3\ns2,x,9";
+  const r = run(reshape, src, { groupCol: "1", valueCol: "2", idCol: "0" });
+  assert.equal(r.text, "id\tx\ty\ns1\t1\t2\ns2\t9\t");
+  assert.match(r.warn, /1 repeated/);
+});
+test("long to wide rejects equal columns", () => {
+  assert.throws(() => run(reshape, "a,b\n1,2", { groupCol: "0", valueCol: "0" }), /different columns/);
+});
+test("wide to long, with and without ID", () => {
+  const wide = "A\tB\n1\t3\n2\t";
+  assert.equal(run(reshape, wide, { direction: "wide2long" }).text, "group\tvalue\nA\t1\nA\t2\nB\t3");
+  const withId = run(reshape, "id\tA\tB\ns1\t1\t2", { direction: "wide2long", idFirst: true });
+  assert.equal(withId.text, "id\tgroup\tvalue\ns1\tA\t1\ns1\tB\t2");
+});
+test("long -> wide -> long round trip keeps values", () => {
+  const long = "group\tvalue\nA\t1.50\nA\t2\nB\t3";
+  const wide = run(reshape, long).text;
+  assert.equal(run(reshape, wide, { direction: "wide2long" }).text, "group\tvalue\nA\t1.50\nA\t2\nB\t3");
+});
+test("delimiters: comma sentence to columns and to lines", () => {
+  assert.equal(run(delimiter, "apple, banana, cherry").text, "apple\tbanana\tcherry");
+  assert.equal(run(delimiter, "apple, banana, cherry", { outDelim: "newline" }).text, "apple\nbanana\ncherry");
+});
+test("delimiters: semicolon with decimal comma to comma/point CSV", () => {
+  const r = run(delimiter, "a;b\n1,5;2,25", { outDelim: "comma", decimal: "c2p" });
+  assert.equal(r.text, "a,b\n1.5,2.25");
+});
+test("delimiters: transpose and custom delimiter", () => {
+  assert.equal(run(delimiter, "a\tb\tc\n1\t2\t3", { transpose: true }).text, "a\t1\nb\t2\nc\t3");
+  assert.equal(run(delimiter, "a::b::c", { inDelim: "custom", inCustom: "::", outDelim: "comma" }).text, "a,b,c");
+});
+test("delimiters: output quotes cells holding the delimiter", () => {
+  assert.equal(run(delimiter, 'x\t"p,q"', { outDelim: "comma" }).text, 'x,"p,q"');
+});
