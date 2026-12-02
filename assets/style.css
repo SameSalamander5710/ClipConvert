@@ -1,19 +1,16 @@
 :root {
   color-scheme: light dark;
-  --canvas: #eef1f5; --surface: #fff; --sunken: #f6f8fa;
-  --ink: #18212d; --muted: #566174; --line: #d3d9e1;
-  --brand: #16324f; --on-brand: #fff; --focus: #1f6feb; --warn: #b00020;
+  --canvas: light-dark(#eef1f5, #10151c); --surface: light-dark(#fff, #181f29); --sunken: light-dark(#f6f8fa, #1d2530);
+  --ink: light-dark(#18212d, #e6ebf2); --muted: light-dark(#566174, #9aa6b7); --line: light-dark(#d3d9e1, #2b3544);
+  --brand: light-dark(#16324f, #7fb0ff); --on-brand: light-dark(#fff, #0b1220);
+  --focus: light-dark(#1f6feb, #6aa2ff); --warn: light-dark(#b00020, #ff8a8a);
   --radius: 8px;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #10151c; --surface: #181f29; --sunken: #1d2530;
-    --ink: #e6ebf2; --muted: #9aa6b7; --line: #2b3544;
-    --brand: #7fb0ff; --on-brand: #0b1220; --focus: #6aa2ff; --warn: #ff8a8a;
-  }
-}
+/* The theme switch sets data-theme. Without it, the system setting decides. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 var(--sans); }
@@ -32,6 +29,13 @@ body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 
 .tab:hover { background: var(--sunken); }
 .tab[aria-selected="true"] { background: var(--brand); color: var(--on-brand); }
 .tab[aria-selected="true"] small { color: inherit; opacity: .8; }
+.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme { display: flex; gap: .15rem; align-self: flex-start; margin-top: auto; padding: .2rem;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); }
+.theme button { display: grid; place-items: center; width: 2rem; height: 1.8rem; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; }
+.theme button:hover { color: var(--ink); }
+.theme button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 
 main { display: flex; flex-direction: column; gap: .75rem; min-width: 0; min-height: 0; padding: 1rem 1.25rem; }
 h1 { margin: 0; font-size: 1.3rem; letter-spacing: -.01em; }
@@ -66,6 +70,7 @@ textarea { flex: 1; min-height: 0; padding: .7rem .85rem; border: 0; outline: no
   .side { flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
   .logo small { display: none; }
   .tabs { flex-direction: row; }
+  .theme { margin: 0 0 0 auto; }
   .tab small { display: none; }
   .tab { white-space: nowrap; }
   .panes { grid-template-columns: 1fr; }

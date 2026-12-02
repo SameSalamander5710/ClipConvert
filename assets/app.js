@@ -14,6 +14,7 @@ const opts = saved.opts || {};
 let tool = tools[0];
 let controls = {};
 let pending = false, justPasted = false;
+let themeMode = saved.theme || "auto";
 
 const inp = $("in"), out = $("out"), status = $("status");
 $("auto").checked = !!saved.auto;
@@ -24,8 +25,21 @@ const persist = () => {
     clean[t.id] = {};
     for (const d of t.options) if (d.type !== "column" && opts[t.id]?.[d.id] !== undefined) clean[t.id][d.id] = opts[t.id][d.id];
   }
-  store.set({ tool: tool.id, opts: clean, auto: $("auto").checked });
+  store.set({ tool: tool.id, opts: clean, auto: $("auto").checked, theme: themeMode });
 };
+
+// Theme: auto follows the system, light and dark are fixed by data-theme on <html>.
+function applyTheme(mode) {
+  themeMode = mode;
+  if (mode === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = mode;
+  for (const b of $("theme").children) b.setAttribute("aria-pressed", String(b.dataset.theme === mode));
+}
+$("theme").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) { applyTheme(b.dataset.theme); persist(); }
+});
+applyTheme(themeMode);
 
 // Tabs
 const tabs = $("tabs");
