@@ -139,6 +139,19 @@ function schedule() {
   requestAnimationFrame(() => { pending = false; convert(); });
 }
 
+// Replace the input text but keep the browser undo stack (Ctrl+Z). Touch screens
+// and huge text set the value directly: focus opens the keyboard, and insertText is slow.
+const touch = matchMedia("(pointer: coarse)").matches;
+function setInput(text) {
+  let done = false;
+  if (!touch && text.length < 200000) {
+    inp.focus(); inp.select();
+    done = text === "" ? document.execCommand("delete") : document.execCommand("insertText", false, text);
+  }
+  if (!done) inp.value = text;
+  convert();
+}
+
 async function copy() {
   const btn = $("copy");
   try { await navigator.clipboard.writeText(out.value); }
@@ -152,15 +165,14 @@ inp.addEventListener("input", schedule);
 inp.addEventListener("paste", () => { justPasted = true; });
 $("copy").addEventListener("click", copy);
 $("auto").addEventListener("change", persist);
-$("useAsInput").addEventListener("click", () => { inp.value = out.value; convert(); inp.focus(); });
-$("clear").addEventListener("click", () => { inp.value = ""; convert(); inp.focus(); });
+$("useAsInput").addEventListener("click", () => setInput(out.value));
+$("clear").addEventListener("click", () => setInput(""));
 $("example").addEventListener("click", () => {
   const ex = tool.example;
-  inp.value = typeof ex === "function" ? ex(opts[tool.id]) : ex;
-  convert();
+  setInput(typeof ex === "function" ? ex(opts[tool.id]) : ex);
 });
 $("paste").addEventListener("click", async () => {
-  try { inp.value = await navigator.clipboard.readText(); justPasted = true; convert(); }
+  try { const text = await navigator.clipboard.readText(); justPasted = true; setInput(text); }
   catch { status.textContent = "Clipboard access was blocked. Click in the input box and press Ctrl+V."; status.classList.add("warn"); }
 });
 addEventListener("hashchange", () => select(location.hash.slice(1)));
