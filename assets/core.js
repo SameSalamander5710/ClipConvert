@@ -38,7 +38,8 @@ export function detectDelimiter(text) {
     if (total > bestTotal) { best = c; bestTotal = total; }
   }
   if (best) return best;
-  return lines.some((l) => /\s/.test(l.trim())) ? WS : "\t";
+  // Spaces only count when every line has some, so a list like "apple pie" / "banana" stays one column.
+  return lines.length && lines.every((l) => /\s/.test(l.trim())) ? WS : "\t";
 }
 
 export function delimLabel(d) {
