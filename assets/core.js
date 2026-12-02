@@ -27,7 +27,9 @@ export function delimOptions(extraOut = []) {
 export const normalize = (t) => t.replace(/\r\n?/g, "\n");
 
 export function detectDelimiter(text) {
-  const lines = normalize(text).split("\n").filter((l) => l.trim() !== "").slice(0, 10);
+  // Swap quoted text for a placeholder first: delimiters inside quotes do not count.
+  const lines = normalize(text).split("\n").filter((l) => l.trim() !== "").slice(0, 10)
+    .map((l) => l.replace(/"(?:[^"]|"")*"/g, "x"));
   let best = null, bestTotal = 0;
   for (const c of ["\t", ";", "|", ","]) {
     const counts = lines.map((l) => l.split(c).length - 1);
@@ -66,7 +68,12 @@ export function parse(text, delim) {
   text = normalize(text);
   let rows;
   if (delim === WS) {
-    rows = text.split("\n").map((l) => (l.trim() === "" ? [""] : l.trim().split(/\s+/)));
+    // Quoted cells may hold spaces (R write.table style).
+    const tok = /"((?:[^"]|"")*)"|(\S+)/g;
+    rows = text.split("\n").map((l) => {
+      if (l.trim() === "") return [""];
+      return [...l.matchAll(tok)].map((m) => (m[2] ?? m[1].replaceAll('""', '"')));
+    });
   } else {
     rows = [];
     const n = text.length;

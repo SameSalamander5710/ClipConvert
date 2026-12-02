@@ -19,6 +19,18 @@ test("toText quotes only when needed", () => {
   assert.equal(toText([["a", "b,c", 'x"y']], ","), 'a,"b,c","x""y"');
   assert.equal(toText([["a", "b,c"]], "\t"), "a\tb,c");
 });
+test("whitespace delimiter keeps quoted cells together", () => {
+  assert.deepEqual(parse('"a b" c "d ""x"""\n1 2 3', WS), [["a b", "c", 'd "x"'], ["1", "2", "3"]]);
+  assert.deepEqual(parse('5" pipe x', WS), [['5"', "pipe", "x"]]);
+});
+test("detectDelimiter ignores delimiters inside quotes", () => {
+  assert.equal(detectDelimiter('a,"b;c"\nd,"e;f"'), ",");
+  assert.equal(detectDelimiter('"x\ty"\t1\n"z\tw"\t2'), "\t");
+});
+test("detectDelimiter finds spaces when cells are quoted", () => {
+  assert.equal(detectDelimiter('"a b" c\n"d e" f'), WS);
+  assert.equal(detectDelimiter('"1" "x y" 3'), WS);
+});
 test("detectDelimiter", () => {
   assert.equal(detectDelimiter("a\tb\n1\t2"), "\t");
   assert.equal(detectDelimiter("a;b\n1,5;2"), ";");
