@@ -56,7 +56,8 @@ input[type="text"] { width: 8rem; }
 .pane.drop { border-style: dashed; border-color: var(--focus); }
 .pane.drop::after { content: "Drop a file to load it"; position: absolute; inset: 0; display: grid; place-items: center;
   background: color-mix(in srgb, var(--surface) 88%, transparent); font-weight: 650; pointer-events: none; }
-.bar { display: flex; align-items: center; gap: .4rem; padding: .4rem .5rem .4rem .85rem; border-bottom: 1px solid var(--line); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; padding: .4rem .5rem .4rem .85rem; border-bottom: 1px solid var(--line); }
+.bar > * { white-space: nowrap; }
 .bar h2 { flex: 1; margin: 0; font-size: .85rem; font-weight: 650; }
 .auto { display: flex; align-items: center; gap: .3rem; margin-right: .3rem; font-size: .8rem; color: var(--muted); cursor: pointer; }
 .btn { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken);
