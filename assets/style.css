@@ -20,8 +20,14 @@ body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 
 .app { display: grid; grid-template-columns: 15rem minmax(0, 1fr); height: 100dvh; }
 .side { display: flex; flex-direction: column; gap: 1rem; padding: 1rem .75rem; overflow: auto;
   background: var(--surface); border-right: 1px solid var(--line); }
-.logo { padding: 0 .5rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
-.logo small { display: block; font-size: .76rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.brand { display: flex; align-items: center; gap: .65rem; padding: 0 .5rem .9rem; border-bottom: 1px solid var(--line); }
+.mark { flex: none; width: 2.1rem; height: 2.1rem; }
+.mark rect { fill: var(--brand); }
+.mark path { fill: none; stroke: var(--on-brand); stroke-width: 3; stroke-linecap: round; }
+.brand-name { display: block; font-size: 1.2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; }
+.tools-label { margin-bottom: -.5rem; padding: 0 .7rem; font-size: .7rem; font-weight: 650; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); }
+.privacy { margin: auto 0 0; padding: 0 .5rem; font-size: .76rem; color: var(--muted); }
 .tabs { display: flex; flex-direction: column; gap: .25rem; }
 .tab { display: flex; flex-direction: column; padding: .55rem .7rem; border: 0; border-radius: var(--radius);
   background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
@@ -30,7 +36,7 @@ body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 
 .tab[aria-selected="true"] { background: var(--brand); color: var(--on-brand); }
 .tab[aria-selected="true"] small { color: inherit; opacity: .8; }
 .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.theme { display: flex; gap: .15rem; align-self: flex-start; margin-top: auto; padding: .2rem;
+.theme { display: flex; gap: .15rem; align-self: flex-start; padding: .2rem;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); }
 .theme button { display: grid; place-items: center; width: 2rem; height: 1.8rem; border: 0; border-radius: 6px;
   background: none; color: var(--muted); cursor: pointer; }
@@ -76,7 +82,8 @@ textarea { flex: 1; min-height: 0; padding: .7rem .85rem; border: 0; outline: no
 @media (max-width: 820px) {
   .app { display: block; height: auto; }
   .side { flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
-  .logo small { display: none; }
+  .brand { padding: 0 .5rem 0 0; border-bottom: 0; }
+  .tools-label, .privacy { display: none; }
   .tabs { flex-direction: row; }
   .theme { margin: 0 0 0 auto; }
   .tab small { display: none; }
