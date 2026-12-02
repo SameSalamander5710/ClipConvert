@@ -1,0 +1,47 @@
+# ClipConvert
+
+Fast converters for data on your clipboard. Paste on the left, copy the result on the right. Everything runs in your browser, nothing is uploaded.
+
+Hosted version: https://SameSalamander5710.github.io/ClipConvert/
+
+## Tools
+
+- **Long / wide**: tidy long data (python, R) to one column per group (GraphPad, Excel), and back. Optional ID column for paired or repeated data. Values are kept as text, so numbers are never reformatted.
+- **Column to table**: cut a pasted column into a table, with a break every N items or at blank lines. 9 rows with a break of 3 gives a 3 x 3 table. Each group can become a row or a column.
+- **Delimiters**: comma, tab, semicolon, space, pipe or custom, in and out. Also splits one long comma row into columns (or one value per line), swaps rows and columns, and swaps decimal comma and point.
+
+Both text boxes are editable. Options are remembered in your browser. Output uses tabs by default, so it pastes straight into Excel and GraphPad.
+
+## Run locally
+
+Needs [uv](https://docs.astral.sh/uv/). No other dependencies.
+
+```bash
+uv run clipconvert            # serve at http://localhost:8000/ and open the browser
+uv run clipconvert serve -p 9000 --no-browser
+uv run clipconvert test       # JS tests, needs Node.js 20+
+```
+
+Or without uv: `python -m http.server` in this folder. Do not open `index.html` from disk: browsers block ES modules on `file://`.
+
+## Design
+
+No backend and no framework. The conversions are small string operations, so plain JavaScript modules run them instantly, and the whole site is under 30 KB. Python (uv) is only used for the local dev server and test runner.
+
+```
+index.html              page shell
+assets/style.css        layout, light and dark theme
+assets/app.js           tabs, option controls, live conversion, copy and paste
+assets/core.js          parse, write and detect delimiters
+assets/tools/*.js       one file per tool, listed in tools/index.js
+tests/*.test.mjs        node:test tests
+src/clipconvert/        uv launcher
+```
+
+## Add a tool
+
+Copy `assets/tools/delimiter.js`, change it, and add it to `assets/tools/index.js`. A tool is an object with `id`, `name`, `short` (tab subtitle), `blurb`, `options`, `example` and `run(text, opts)`. `run` returns `{ text, info, warn }`. Throw `UserError` for bad settings. Option types: `select`, `checkbox`, `number`, `text` and `column` (a picker filled from the header row, needs a `columns(text, opts)` function). The UI builds the controls itself.
+
+## License
+
+MIT
