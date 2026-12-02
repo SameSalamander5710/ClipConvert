@@ -172,7 +172,7 @@ function convert() {
     }
   }
   out.value = res.text;
-  fitTabs(inp); fitTabs(out);
+  fitTabs(inp); fitTabs(out); updateDownload();
   status.textContent = res.warn || res.info || "";
   status.classList.toggle("warn", !!res.warn);
   if (justPasted && $("auto").checked && res.text) copy();
@@ -240,6 +240,25 @@ addEventListener("drop", (e) => {
   if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
 });
 
+// Download the output. The extension follows the output delimiter: tab .tsv, comma or semicolon .csv, else .txt.
+function downloadName() {
+  const ext = { tab: "tsv", comma: "csv", semicolon: "csv" }[opts[tool.id].outDelim] ?? "txt";
+  return `${(source || "clipconvert").replace(/\.[^.]*$/, "")}-converted.${ext}`;
+}
+function updateDownload() {
+  const btn = $("download");
+  btn.disabled = out.value === "";
+  btn.title = btn.disabled ? "Download the output" : `Download ${downloadName()}`;
+}
+function download() {
+  const text = out.value.endsWith("\n") ? out.value : out.value + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  a.download = downloadName();
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 async function copy() {
   const btn = $("copy");
   try { await navigator.clipboard.writeText(out.value); }
@@ -262,9 +281,10 @@ addEventListener("keydown", (e) => {
 });
 $("undo").addEventListener("click", () => step(-1));
 $("redo").addEventListener("click", () => step(1));
-out.addEventListener("input", () => fitTabs(out));
+out.addEventListener("input", () => { fitTabs(out); updateDownload(); });
 inp.addEventListener("paste", () => { justPasted = true; });
 $("copy").addEventListener("click", copy);
+$("download").addEventListener("click", download);
 $("auto").addEventListener("change", persist);
 $("useAsInput").addEventListener("click", () => setInput(out.value));
 $("clear").addEventListener("click", () => setInput(""));
