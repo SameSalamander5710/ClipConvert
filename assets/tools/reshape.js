@@ -10,7 +10,7 @@ function longToWide(rows, o) {
   const header = o.header !== false;
   const nm = columnNames(rows, header), n = nm.length;
   if (n < 2) throw new UserError("Need at least 2 columns: a group column and a value column.");
-  const g = pickCol(o.groupCol, n, "first"), v = pickCol(o.valueCol, n, "last"), id = pickCol(o.idCol, n, "none");
+  const g = pickCol(o.groupCol, n, "first"), v = pickCol(o.valueCol, n, "second"), id = pickCol(o.idCol, n, "none");
   if (g === v || g === id || v === id) throw new UserError("Pick different columns for group, value and ID.");
   const data = header ? rows.slice(1) : rows;
 
@@ -74,7 +74,7 @@ export default {
       choices: [["long2wide", "Long to wide"], ["wide2long", "Wide to long"]] },
     { id: "header", label: "First row is a header", type: "checkbox", default: true },
     { id: "groupCol", label: "Group column", type: "column", default: "first", showIf: isLong },
-    { id: "valueCol", label: "Value column", type: "column", default: "last", showIf: isLong },
+    { id: "valueCol", label: "Value column", type: "column", default: "second", showIf: isLong },
     { id: "idCol", label: "ID column (optional)", type: "column", allowNone: true, default: "none", showIf: isLong },
     { id: "dups", label: "Repeated ID + group", type: "select", default: "last",
       choices: [["last", "Keep last"], ["first", "Keep first"], ["join", "Join with ;"]],

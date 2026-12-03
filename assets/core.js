@@ -139,6 +139,7 @@ export function pickCol(v, n, fallback = "first") {
   if (v === undefined) v = fallback;
   if (v === "" || v === "none") return -1;
   if (v === "first") return 0;
+  if (v === "second") return n > 1 ? 1 : 0;
   if (v === "last") return n - 1;
   const i = Number(v);
   return Number.isInteger(i) && i >= 0 && i < n ? i : pickCol(fallback, n);

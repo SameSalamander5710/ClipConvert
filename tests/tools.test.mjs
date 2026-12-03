@@ -143,3 +143,8 @@ test("clean: info lists removals and reversals together", () => {
   const r = run(clean, "h\n1\n\n2", { reverse: "rows" });
   assert.match(r.info, /removed 1 empty row, reversed rows$/);
 });
+
+test("long to wide: value column defaults to the second column", () => {
+  const r = run(reshape, "g,v,x\nA,1,9\nB,2,8");
+  assert.equal(r.text, "A\tB\n1\t2");
+});

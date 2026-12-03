@@ -58,6 +58,8 @@ test("parseVersion reads the project version", () => {
 });
 test("pickCol", () => {
   assert.equal(pickCol("last", 4), 3);
+  assert.equal(pickCol("second", 4), 1);
+  assert.equal(pickCol("second", 1), 0);
   assert.equal(pickCol("none", 4), -1);
   assert.equal(pickCol("9", 4, "first"), 0);
   assert.equal(pickCol("2", 4), 2);

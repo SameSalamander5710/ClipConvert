@@ -138,7 +138,7 @@ function refreshOptions() {
     let i = pickCol(o[c.d.id] ?? c.d.default, names.length, c.d.default);
     if (i < 0 && !c.d.allowNone) i = pickCol(c.d.default, names.length);
     c.el.value = i < 0 ? "" : String(i);
-    o[c.d.id] = c.el.value;
+    // Not stored: until you pick a column, the picker keeps following its default as the input changes.
   }
   for (const c of Object.values(controls)) c.wrap.hidden = c.d.showIf ? !c.d.showIf(o) : false;
 }
