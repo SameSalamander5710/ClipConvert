@@ -14,12 +14,18 @@ export const OUT_CHOICES = [
 const CHARS = { tab: "\t", comma: ",", semicolon: ";", pipe: "|" };
 const unescape = (s) => s.replace(/\\t/g, "\t");
 
-// Delimiter options shared by all tools. Pass extra output choices if needed.
-export function delimOptions(extraOut = []) {
+export const COLUMN_CHOICE = ["newline", "Column (one value per line)"];
+
+// Delimiter options shared by the tools. Extra choices go before "Custom...".
+// sameOut adds "Same as input" and makes it the default output delimiter.
+export function delimOptions({ extraIn = [], extraOut = [], sameOut = false } = {}) {
+  const withExtras = (list, extra) => [...list.slice(0, -1), ...extra, list.at(-1)];
+  const outChoices = withExtras(OUT_CHOICES, extraOut);
   return [
-    { id: "inDelim", label: "Input delimiter", type: "select", choices: IN_CHOICES, default: "auto" },
+    { id: "inDelim", label: "Input delimiter", type: "select", choices: withExtras(IN_CHOICES, extraIn), default: "auto" },
     { id: "inCustom", label: "Custom input", type: "text", default: "", showIf: (o) => o.inDelim === "custom" },
-    { id: "outDelim", label: "Output delimiter", type: "select", choices: [...OUT_CHOICES, ...extraOut], default: "tab" },
+    { id: "outDelim", label: "Output delimiter", type: "select", default: sameOut ? "same" : "tab",
+      choices: sameOut ? [["same", "Same as input"], ...outChoices] : outChoices },
     { id: "outCustom", label: "Custom output", type: "text", default: "", showIf: (o) => o.outDelim === "custom" },
   ];
 }
@@ -60,6 +66,7 @@ export function resolveInDelim(o, text) {
   const k = o.inDelim || "auto";
   if (k === "auto") return detectDelimiter(text);
   if (k === "space") return WS;
+  if (k === "newline") return "\n";
   if (k === "custom") {
     if (!o.inCustom) throw new UserError("Type a custom input delimiter.");
     return unescape(o.inCustom);

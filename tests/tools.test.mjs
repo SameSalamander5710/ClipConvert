@@ -148,3 +148,19 @@ test("long to wide: value column defaults to the second column", () => {
   const r = run(reshape, "g,v,x\nA,1,9\nB,2,8");
   assert.equal(r.text, "A\tB\n1\t2");
 });
+
+test("delimiters: a column as input becomes one delimited row", () => {
+  assert.equal(run(delimiter, "apple\nbanana\ndragon fruit", { inDelim: "newline", outDelim: "comma" }).text, "apple,banana,dragon fruit");
+  assert.equal(run(delimiter, "apple\nbanana", { inDelim: "newline" }).text, "apple\tbanana");
+});
+test("delimiters: column in and column out keep the list", () => {
+  assert.equal(run(delimiter, " a \n\nb\n", { inDelim: "newline", outDelim: "newline" }).text, "a\n\nb");
+});
+test("delimiters: a column input keeps quoted values together", () => {
+  assert.equal(run(delimiter, '"x,y"\nz', { inDelim: "newline", outDelim: "comma" }).text, '"x,y",z');
+});
+test("delimiters: one row to a column and back", () => {
+  const col = run(delimiter, "a, b, c", { outDelim: "newline" }).text;
+  assert.equal(col, "a\nb\nc");
+  assert.equal(run(delimiter, col, { inDelim: "newline", outDelim: "comma" }).text, "a,b,c");
+});
