@@ -6,10 +6,11 @@ Hosted version: https://SameSalamander5710.github.io/ClipConvert/
 
 ## Tools
 
-- **Long / wide**: tidy long data (python, R) to one column per group (GraphPad, Excel), and back. Optional ID column for paired or repeated data, with a choice to keep the first, keep the last or join repeated values. Values are kept as text, so numbers are never reformatted.
+- **Delimiters**: comma, tab, semicolon, space, pipe or custom, in and out.
+- **Prefix & suffix**: add text before and after every item, for example quotes (`"apple",`). The delimiter and the layout stay as they are, so a typical flow is Delimiters, then "Use as input", then this tab.
 - **Column to table**: cut a pasted column into a table, with a break every N items or at blank lines. 9 rows with a break of 3 gives a 3 x 3 table. Each group can become a row or a column.
 - **Clean & sort**: trim or collapse spaces, drop empty rows, remove duplicates (whole row or by one column), sort by a column, and reverse the row order, column order or both. Numbers (also with a decimal comma) sort by value, other text sorts naturally (item2 before item10), and empty cells go last. A header row stays on top.
-- **Delimiters**: comma, tab, semicolon, space, pipe or custom, in and out. Also splits one long comma row into columns (or one value per line), swaps rows and columns, and swaps decimal comma and point.
+- **Long / wide**: tidy long data to one column per group, and back. Optional ID column for paired or repeated data, with a choice to keep the first, keep the last or join repeated values. Values are kept as text, so numbers are never reformatted.
 
 Both text boxes are editable. The input box is shared by all tools, so paste once and try each tab, or chain tools with "Use as input". The input line shows which delimiter Auto-detect picked.
 
@@ -43,7 +44,7 @@ src/clipconvert/        uv launcher
 
 ## Add a tool
 
-Copy `assets/tools/delimiter.js`, change it, and add it to `assets/tools/index.js`. A tool is an object with `id`, `name`, `short` (tab subtitle), `blurb`, `options`, `example` and `run(text, opts)`. `run` returns `{ text, info, warn }`. Throw `UserError` for bad settings. Option types: `select`, `checkbox`, `number`, `text` and `column` (a picker filled from the header row, needs a `columns(text, opts)` function; set `allowNone` and `noneLabel` for an optional column). The UI builds the controls itself.
+Copy `assets/tools/delimiter.js`, change it, and add it to `assets/tools/index.js`. A tool is an object with `id`, `name`, `short` (tab subtitle), `blurb`, `options`, `example` and `run(text, opts)`. `run` returns `{ text, info, warn }`. Throw `UserError` for bad settings. Option types: `select`, `checkbox`, `number`, `text` and `column` (a picker filled from the header row, needs a `columns(text, opts)` function; set `allowNone` and `noneLabel` for an optional column). The UI builds the controls itself. A column picker's `default` is `first`, `second`, `last` or `none`, and it keeps following that default as the input changes until the user picks a column.
 
 ## License
 
