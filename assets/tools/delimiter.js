@@ -1,5 +1,5 @@
 // Change delimiters, split one long row to columns, swap decimal marks.
-import { parse, toText, width, shape, resolveInDelim, resolveOutDelim, delimOptions, COLUMN_CHOICE } from "../core.js";
+import { toText, width, shape, readRows, resolveOutDelim, delimOptions, COLUMN_CHOICE } from "../core.js";
 
 const EXAMPLE = "apple, banana, cherry, dragon fruit, elderberry, fig";
 
@@ -17,10 +17,8 @@ export default {
   ],
   example: () => EXAMPLE,
   run(text, o) {
-    const inDelim = resolveInDelim(o, text), outDelim = resolveOutDelim(o);
-    let rows = parse(text, inDelim);
-    // A column is one list of values, so it becomes a single row.
-    if (o.inDelim === "newline") rows = [rows.map((r) => r[0] ?? "")];
+    const outDelim = resolveOutDelim(o);
+    let { rows } = readRows(text, o);
     const num = /^[+-]?\d*[.,]\d+(?:[eE][+-]?\d+)?$/;
     const fix = (c) => {
       if (o.trim !== false) c = c.trim();

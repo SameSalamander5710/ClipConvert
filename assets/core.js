@@ -13,6 +13,7 @@ export const OUT_CHOICES = [
 ];
 const CHARS = { tab: "\t", comma: ",", semicolon: ";", pipe: "|" };
 const unescape = (s) => s.replace(/\\t/g, "\t");
+export { unescape as unescapeText };
 
 export const COLUMN_CHOICE = ["newline", "Column (one value per line)"];
 
@@ -74,8 +75,10 @@ export function resolveInDelim(o, text) {
   return CHARS[k];
 }
 
-export function resolveOutDelim(o) {
+// inDelim is only needed for "Same as input".
+export function resolveOutDelim(o, inDelim) {
   const k = o.outDelim || "tab";
+  if (k === "same") return inDelim === WS ? " " : inDelim ?? "\t";
   if (k === "space") return " ";
   if (k === "newline") return "\n";
   if (k === "custom") {
@@ -122,14 +125,23 @@ export function parse(text, delim) {
   return trimEmptyRows(rows);
 }
 
+// Read the input as rows. A column (one value per line) is one list of values, so it becomes one row.
+export function readRows(text, o) {
+  const delim = resolveInDelim(o, text);
+  let rows = parse(text, delim);
+  if (o.inDelim === "newline") rows = [rows.map((r) => r[0] ?? "")];
+  return { rows, delim };
+}
+
 export function trimEmptyRows(rows) {
   while (rows.length && rows[rows.length - 1].every((c) => c === "")) rows.pop();
   return rows;
 }
 
 // Join rows to text. Quote a cell if it holds the delimiter, a quote or a line break.
-export function toText(rows, delim) {
-  const q = (c) => (c.includes(delim) || /["\n\r]/.test(c) ? '"' + c.replaceAll('"', '""') + '"' : c);
+// quote = false writes cells as they are, for text the user wraps on purpose.
+export function toText(rows, delim, quote = true) {
+  const q = (c) => (quote && (c.includes(delim) || /["\n\r]/.test(c)) ? '"' + c.replaceAll('"', '""') + '"' : c);
   return rows.map((r) => r.map(q).join(delim)).join("\n");
 }
 

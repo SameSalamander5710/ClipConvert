@@ -4,6 +4,7 @@ import reshape from "../assets/tools/reshape.js";
 import breaks from "../assets/tools/breaks.js";
 import delimiter from "../assets/tools/delimiter.js";
 import clean from "../assets/tools/clean.js";
+import prefix from "../assets/tools/prefix.js";
 
 const run = (tool, text, o = {}) => {
   const full = {};
@@ -163,4 +164,39 @@ test("delimiters: one row to a column and back", () => {
   const col = run(delimiter, "a, b, c", { outDelim: "newline" }).text;
   assert.equal(col, "a\nb\nc");
   assert.equal(run(delimiter, col, { inDelim: "newline", outDelim: "comma" }).text, "a,b,c");
+});
+
+test("prefix & suffix: wraps a column and keeps it a column", () => {
+  const r = run(prefix, "apple\nbanana\ndragon fruit", { prefix: '"', suffix: '"', inDelim: "newline" });
+  assert.equal(r.text, '"apple"\n"banana"\n"dragon fruit"');
+  assert.match(r.info, /3 items wrapped/);
+});
+test("prefix & suffix: a longer suffix, as in a quoted list with commas", () => {
+  const r = run(prefix, "a\nb", { prefix: '"', suffix: '",', inDelim: "newline" });
+  assert.equal(r.text, '"a",\n"b",');
+});
+test("prefix & suffix: the delimiter in use is kept", () => {
+  assert.equal(run(prefix, "a,b,c", { prefix: "'", suffix: "'" }).text, "'a','b','c'");
+  assert.equal(run(prefix, "a;b\n1;2", { prefix: "<", suffix: ">" }).text, "<a>;<b>\n<1>;<2>");
+  assert.equal(run(prefix, "a\tb\nc\td", { prefix: "[", suffix: "]" }).text, "[a]\t[b]\n[c]\t[d]");
+});
+test("prefix & suffix: swaps the quote style, wrapped items are not quoted again", () => {
+  assert.equal(run(prefix, '"a","b"', { prefix: "'", suffix: "'" }).text, "'a','b'");
+  assert.equal(run(prefix, "x,y", { prefix: '"', suffix: '"' }).text, '"x","y"');
+});
+test("prefix & suffix: column input keeps items with commas whole", () => {
+  assert.equal(run(prefix, "x, y\nz", { prefix: "[", suffix: "]", inDelim: "newline" }).text, "[x, y]\n[z]");
+});
+test("prefix & suffix: output delimiter can change the layout", () => {
+  assert.equal(run(prefix, "a\nb\nc", { prefix: "'", suffix: "'", inDelim: "newline", outDelim: "comma" }).text, "'a','b','c'");
+  assert.equal(run(prefix, "a,b", { prefix: "'", suffix: "'", outDelim: "newline" }).text, "'a'\n'b'");
+});
+test("prefix & suffix: empty items are wrapped too, and \\t works", () => {
+  assert.equal(run(prefix, "a\t\tc", { prefix: "(", suffix: ")" }).text, "(a)\t()\t(c)");
+  assert.equal(run(prefix, "a", { prefix: "\\t" }).text, "\ta");
+});
+test("prefix & suffix: tells you what to do while both are empty", () => {
+  const r = run(prefix, "a\nb");
+  assert.equal(r.text, "a\nb");
+  assert.match(r.info, /Type a prefix/);
 });
