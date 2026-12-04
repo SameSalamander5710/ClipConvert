@@ -193,6 +193,10 @@ test("prefix & suffix: output delimiter can change the layout", () => {
   assert.equal(run(prefix, "a\nb\nc", { prefix: "'", suffix: "'", inDelim: "newline", outDelim: "comma" }).text, "'a','b','c'");
   assert.equal(run(prefix, "a,b", { prefix: "'", suffix: "'", outDelim: "newline" }).text, "'a'\n'b'");
 });
+test("prefix & suffix: trims spaces around items unless turned off", () => {
+  assert.equal(run(prefix, "a, b ,c", { prefix: '"', suffix: '"' }).text, '"a","b","c"');
+  assert.equal(run(prefix, "a, b", { prefix: '"', suffix: '"', trim: false }).text, '"a"," b"');
+});
 test("prefix & suffix: empty items are wrapped too, and \\t works", () => {
   assert.equal(run(prefix, "a\t\tc", { prefix: "(", suffix: ")" }).text, "(a)\t()\t(c)");
   assert.equal(run(prefix, "a", { prefix: "\\t" }).text, "\ta");
