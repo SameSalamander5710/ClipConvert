@@ -89,12 +89,13 @@ export function resolveOutDelim(o, inDelim) {
 }
 
 // Split text to rows of cells. A quote only counts at the start of a cell.
-export function parse(text, delim) {
+// quotes = false reads every cell as it is: a quote is then just a character.
+export function parse(text, delim, quotes = true) {
   text = normalize(text);
   let rows;
   if (delim === WS) {
     // Quoted cells may hold spaces (R write.table style).
-    const tok = /"((?:[^"]|"")*)"|(\S+)/g;
+    const tok = quotes ? /"((?:[^"]|"")*)"|(\S+)/g : /()(\S+)/g;
     rows = text.split("\n").map((l) => {
       if (l.trim() === "") return [""];
       return [...l.matchAll(tok)].map((m) => (m[2] ?? m[1].replaceAll('""', '"')));
@@ -105,7 +106,7 @@ export function parse(text, delim) {
     let row = [], i = 0;
     for (;;) {
       let field = "";
-      if (text[i] === '"') {
+      if (quotes && text[i] === '"') {
         i++;
         for (;;) {
           const q = text.indexOf('"', i);
@@ -126,9 +127,9 @@ export function parse(text, delim) {
 }
 
 // Read the input as rows. A column (one value per line) is one list of values, so it becomes one row.
-export function readRows(text, o) {
+export function readRows(text, o, quotes = true) {
   const delim = resolveInDelim(o, text);
-  let rows = parse(text, delim);
+  let rows = parse(text, delim, quotes);
   if (o.inDelim === "newline") rows = [rows.map((r) => r[0] ?? "")];
   return { rows, delim };
 }

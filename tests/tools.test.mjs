@@ -180,9 +180,11 @@ test("prefix & suffix: the delimiter in use is kept", () => {
   assert.equal(run(prefix, "a;b\n1;2", { prefix: "<", suffix: ">" }).text, "<a>;<b>\n<1>;<2>");
   assert.equal(run(prefix, "a\tb\nc\td", { prefix: "[", suffix: "]" }).text, "[a]\t[b]\n[c]\t[d]");
 });
-test("prefix & suffix: swaps the quote style, wrapped items are not quoted again", () => {
-  assert.equal(run(prefix, '"a","b"', { prefix: "'", suffix: "'" }).text, "'a','b'");
+test("prefix & suffix: items are read as they are, quotes included, and not quoted again", () => {
+  assert.equal(run(prefix, '"a","b"', { prefix: "'", suffix: "'" }).text, `'"a"','"b"'`);
   assert.equal(run(prefix, "x,y", { prefix: '"', suffix: '"' }).text, '"x","y"');
+  // a lone quote no longer swallows the next line
+  assert.equal(run(prefix, '"a\n"b', { prefix: "(", suffix: ")", inDelim: "newline" }).text, '("a)\n("b)');
 });
 test("prefix & suffix: column input keeps items with commas whole", () => {
   assert.equal(run(prefix, "x, y\nz", { prefix: "[", suffix: "]", inDelim: "newline" }).text, "[x, y]\n[z]");

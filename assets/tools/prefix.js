@@ -16,7 +16,7 @@ export default {
   example: () => EXAMPLE,
   run(text, o) {
     const pre = unescapeText(o.prefix ?? ""), suf = unescapeText(o.suffix ?? "");
-    const { rows, delim } = readRows(text, o);
+    const { rows, delim } = readRows(text, o, false);
     const wrapped = rows.map((r) => r.map((c) => pre + c + suf));
     const count = rows.reduce((n, r) => n + r.length, 0);
     return {

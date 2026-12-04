@@ -19,6 +19,12 @@ test("toText quotes only when needed", () => {
   assert.equal(toText([["a", "b,c", 'x"y']], ","), 'a,"b,c","x""y"');
   assert.equal(toText([["a", "b,c"]], "\t"), "a\tb,c");
 });
+test("parse without quotes keeps quotes as characters", () => {
+  assert.deepEqual(parse('"apple",\n"banana",', "\n", false), [['"apple",'], ['"banana",']]);
+  assert.deepEqual(parse('"a\n"b', "\n", false), [['"a'], ['"b']]);
+  assert.deepEqual(parse('"a,b",c', ",", false), [['"a', 'b"', "c"]]);
+  assert.deepEqual(parse('"a b" c', WS, false), [['"a', 'b"', "c"]]);
+});
 test("whitespace delimiter keeps quoted cells together", () => {
   assert.deepEqual(parse('"a b" c "d ""x"""\n1 2 3', WS), [["a b", "c", 'd "x"'], ["1", "2", "3"]]);
   assert.deepEqual(parse('5" pipe x', WS), [['5"', "pipe", "x"]]);
