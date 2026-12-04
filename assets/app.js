@@ -106,6 +106,8 @@ function buildOptions() {
       }
       wrap.append(cap, el);
     }
+    if (d.placeholder) el.placeholder = d.placeholder;
+    if (d.title) wrap.title = d.title;
     el.addEventListener("input", () => {
       o[d.id] = d.type === "checkbox" ? el.checked : d.type === "number" ? (el.valueAsNumber || d.default) : el.value;
       persist(); schedule();
