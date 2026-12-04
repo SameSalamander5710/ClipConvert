@@ -5,6 +5,7 @@ import breaks from "../assets/tools/breaks.js";
 import delimiter from "../assets/tools/delimiter.js";
 import clean from "../assets/tools/clean.js";
 import prefix from "../assets/tools/prefix.js";
+import extract from "../assets/tools/extract.js";
 
 const run = (tool, text, o = {}) => {
   const full = {};
@@ -243,4 +244,44 @@ test("prefix & suffix: quotes added in one pass come off in another", () => {
 test("prefix & suffix: remove modes explain what to set, and a bad pattern is an error", () => {
   assert.match(run(prefix, "abc", { mode: "removeChars" }).info, /Set what to remove/);
   assert.throws(() => run(prefix, "abc", { mode: "removeText", startPat: "a*b" }), /first character/);
+});
+
+test("extract: first and last characters, joined with nothing by default", () => {
+  const o = { inDelim: "newline" };
+  assert.equal(run(extract, "Fruit-Apple_32\nVeg-Leek_8").text, "Fru\nVeg");
+  assert.equal(run(extract, "Fruit-Apple_32", { ...o, first: 0, last: 2 }).text, "32");
+  assert.equal(run(extract, "Fruit-Apple_32", { ...o, first: 3, last: 2 }).text, "Fru32");
+  assert.equal(run(extract, "Fruit-Apple_32", { ...o, first: 3, last: 2, joiner: " & " }).text, "Fru & 32");
+});
+test("extract: a pattern takes the text before the first marker or after the last one", () => {
+  const o = { by: "text", inDelim: "newline" };
+  assert.equal(run(extract, "Fruit-Apple_32\nVeg-Leek_8", { ...o, startPat: "*-" }).text, "Fruit\nVeg");
+  assert.equal(run(extract, "Fruit-Apple_32\nVeg-Leek_8", { ...o, endPat: "_*" }).text, "32\n8");
+  assert.equal(run(extract, "Fruit-Apple_32", { ...o, startPat: "*it-" }).text, "Fru");
+  assert.equal(run(extract, "a-it-b-it-c", { ...o, endPat: "it-*" }).text, "c");
+});
+test("extract: start and end patterns are joined with the joiner", () => {
+  const o = { by: "text", startPat: "*-", endPat: "_*", inDelim: "newline" };
+  assert.equal(run(extract, "Fruit-Apple_32\nVeg-Leek_8", { ...o, joiner: " & " }).text, "Fruit & 32\nVeg & 8");
+  assert.equal(run(extract, "Fruit-Apple_32", o).text, "Fruit32");
+});
+test("extract: include the marker keeps it in the extracted text", () => {
+  const o = { by: "text", inDelim: "newline", include: true };
+  assert.equal(run(extract, "Fruit-Apple_32", { ...o, startPat: "*-" }).text, "Fruit-");
+  assert.equal(run(extract, "Fruit-Apple_32", { ...o, endPat: "_*" }).text, "_32");
+});
+test("extract: an item without the marker gives an empty result, and the joiner is not left dangling", () => {
+  const o = { by: "text", startPat: "*-", endPat: "_*", inDelim: "newline", joiner: " & " };
+  const r = run(extract, "Fruit-Apple_32\nplain\nVeg-Leek", o);
+  assert.equal(r.text, "Fruit & 32\n\nVeg");
+  assert.match(r.info, /2 of 3 items matched/);
+});
+test("extract: keeps the delimiter and the layout, and trims spaces", () => {
+  assert.equal(run(extract, "Fruit-Apple, Veg-Leek", { by: "text", startPat: "*-" }).text, "Fruit,Veg");
+  assert.equal(run(extract, "abcdef;ghijkl\nmnopqr;stuvwx", { first: 2 }).text, "ab;gh\nmn;st");
+});
+test("extract: explains what to set, and a bad pattern is an error", () => {
+  assert.match(run(extract, "abc", { first: 0, last: 0 }).info, /Set the first or last/);
+  assert.equal(run(extract, "abc", { first: 0, last: 0 }).text, "abc");
+  assert.throws(() => run(extract, "abc", { by: "text", endPat: "*x" }), /last character/);
 });
