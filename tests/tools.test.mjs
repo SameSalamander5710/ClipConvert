@@ -206,3 +206,41 @@ test("prefix & suffix: tells you what to do while both are empty", () => {
   assert.equal(r.text, "a\nb");
   assert.match(r.info, /Type a prefix/);
 });
+
+test("prefix & suffix: remove first and last characters", () => {
+  const o = { mode: "removeChars", inDelim: "newline" };
+  assert.equal(run(prefix, "Fruit-Apple_32\nVeg-Leek_8", { ...o, first: 2 }).text, "uit-Apple_32\ng-Leek_8");
+  assert.equal(run(prefix, "Fruit-Apple_32", { ...o, last: 3 }).text, "Fruit-Apple");
+  const r = run(prefix, "Fruit-Apple_32\nab", { ...o, first: 3, last: 3 });
+  assert.equal(r.text, "it-Apple\n");
+  assert.match(r.info, /2 of 2 items changed/);
+});
+test("prefix & suffix: remove text only when the item starts or ends with it", () => {
+  const o = { mode: "removeText", inDelim: "newline" };
+  assert.equal(run(prefix, "Fruit-Apple_32", { ...o, startPat: "Frui" }).text, "t-Apple_32");
+  assert.equal(run(prefix, "Fruit-Apple_32\nVeg-Leek_8", { ...o, startPat: "Frui" }).text, "t-Apple_32\nVeg-Leek_8");
+  assert.match(run(prefix, "Fruit-Apple_32\nVeg-Leek_8", { ...o, startPat: "Frui" }).info, /1 of 2 items changed/);
+  assert.equal(run(prefix, "report.txt", { ...o, endPat: ".txt" }).text, "report");
+});
+test("prefix & suffix: remove a pattern, then the leftover dash with a second pass", () => {
+  const o = { mode: "removeText", inDelim: "newline" };
+  const first = run(prefix, "Fruit-Apple_32\nVeg-Leek_8", { ...o, startPat: "*-" });
+  assert.equal(first.text, "-Apple_32\n-Leek_8");
+  assert.equal(run(prefix, first.text, { mode: "removeChars", inDelim: "newline", first: 1 }).text, "Apple_32\nLeek_8");
+  assert.equal(run(prefix, "Fruit-Apple_32", { ...o, startPat: "*-", include: true }).text, "Apple_32");
+  assert.equal(run(prefix, "Fruit-Apple_32", { ...o, endPat: "_*" }).text, "Fruit-Apple_");
+});
+test("prefix & suffix: removing keeps the delimiter and the layout", () => {
+  assert.equal(run(prefix, "a-1,b-2,c-3", { mode: "removeText", startPat: "*-", include: true }).text, "1,2,3");
+  assert.equal(run(prefix, "x1;y2\nx3;y4", { mode: "removeChars", first: 1 }).text, "1;2\n3;4");
+});
+test("prefix & suffix: quotes added in one pass come off in another", () => {
+  const added = run(prefix, "apple\nbanana", { prefix: '"', suffix: '",', inDelim: "newline" }).text;
+  assert.equal(added, '"apple",\n"banana",');
+  const back = run(prefix, added, { mode: "removeText", startPat: '"', endPat: '",', inDelim: "newline" });
+  assert.equal(back.text, "apple\nbanana");
+});
+test("prefix & suffix: remove modes explain what to set, and a bad pattern is an error", () => {
+  assert.match(run(prefix, "abc", { mode: "removeChars" }).info, /Set what to remove/);
+  assert.throws(() => run(prefix, "abc", { mode: "removeText", startPat: "a*b" }), /first character/);
+});
