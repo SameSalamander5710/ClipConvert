@@ -25,7 +25,7 @@ body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 
 .mark rect { fill: var(--brand); }
 .mark path { fill: none; stroke: var(--on-brand); stroke-width: 3; stroke-linecap: round; }
 .brand-name { display: block; font-size: 1.2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; }
-.brand-ver { display: block; min-height: 1.1em; font: .75rem/1.1 var(--mono); color: var(--muted); }
+.brand-ver { display: block; min-height: 1.1em; margin-top: .2rem; font: .75rem/1.1 var(--mono); color: var(--muted); }
 .tools-label { margin-bottom: -.5rem; padding: 0 .7rem; font-size: .7rem; font-weight: 650; letter-spacing: .08em;
   text-transform: uppercase; color: var(--muted); }
 .privacy { margin: auto 0 0; padding: 0 .5rem; font-size: .76rem; color: var(--muted); }
