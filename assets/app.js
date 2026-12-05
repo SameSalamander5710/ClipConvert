@@ -269,7 +269,11 @@ addEventListener("keydown", (e) => {
 });
 $("undo").addEventListener("click", () => step(-1));
 $("redo").addEventListener("click", () => step(1));
-out.addEventListener("input", () => { fitTabs(out); updateDownload(); });
+out.addEventListener("input", () => {
+  fitTabs(out); updateDownload();
+  status.textContent = "Edited by hand. A change to the input or the options will replace it.";
+  status.classList.add("warn");
+});
 inp.addEventListener("paste", () => { justPasted = true; });
 $("copy").addEventListener("click", copy);
 $("download").addEventListener("click", download);
