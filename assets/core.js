@@ -67,7 +67,9 @@ export function detectDelimiter(text) {
   }
   if (best) return best;
   // Spaces only count when every line has some, so a list like "apple pie" / "banana" stays one column.
-  return lines.length && lines.every((l) => /\s/.test(l.trim())) ? WS : "\t";
+  // When every line also has a gap of 2 or more spaces, the text is aligned columns.
+  if (!lines.length || !lines.every((l) => /\s/.test(l.trim()))) return "\t";
+  return lines.every((l) => /\S\s{2,}\S/.test(l)) ? WS2 : WS;
 }
 
 export function delimLabel(d) {

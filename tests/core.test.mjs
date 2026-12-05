@@ -56,6 +56,11 @@ test("detectDelimiter finds spaces when cells are quoted", () => {
   assert.equal(detectDelimiter('"a b" c\n"d e" f'), WS);
   assert.equal(detectDelimiter('"1" "x y" 3'), WS);
 });
+test("detectDelimiter finds aligned columns when every line has a gap of 2+ spaces", () => {
+  assert.equal(detectDelimiter("   group  value\n1  Drug A  4.2\n2  Drug B  5.1"), WS2);
+  assert.equal(detectDelimiter("group  value\nDrug A 4.2"), WS);
+  assert.equal(detectDelimiter("a b\nc d"), WS);
+});
 test("detectDelimiter splits on spaces only when every line has spaces", () => {
   assert.equal(detectDelimiter("apple pie\nbanana"), "\t");
   assert.equal(detectDelimiter("a b c\n1 2"), WS);
