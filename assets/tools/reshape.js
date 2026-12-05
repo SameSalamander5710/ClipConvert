@@ -1,5 +1,5 @@
 // Long format <-> wide format.
-import { parse, toText, columnNames, resolveInDelim, resolveOutDelim, pickCol, delimOptions, UserError } from "../core.js";
+import { parse, peek, toText, columnNames, resolveInDelim, resolveOutDelim, pickCol, delimOptions, UserError } from "../core.js";
 
 const LONG = "group\tvalue\nControl\t4.2\nControl\t5.1\nDrug A\t6.3\nDrug A\t7.0\nDrug A\t6.8\nDrug B\t8.4\nDrug B\t9.1";
 const WIDE = "Control\tDrug A\tDrug B\n4.2\t6.3\t8.4\n5.1\t7.0\t9.1\n\t6.8\t";
@@ -84,7 +84,7 @@ export default {
     ...delimOptions(),
   ],
   example: (o) => (isLong(o) ? LONG : WIDE),
-  columns: (text, o) => columnNames(parse(text, resolveInDelim(o, text)), o.header !== false),
+  columns: (text, o) => columnNames(parse(peek(text), resolveInDelim(o, text)), o.header !== false),
   run(text, o) {
     const rows = parse(text, resolveInDelim(o, text));
     const res = isLong(o) ? longToWide(rows, o) : wideToLong(rows, o);

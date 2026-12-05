@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parse, toText, detectDelimiter, delimLabel, decodeBytes, parseVersion, WS, pickCol } from "../assets/core.js";
+import { parse, toText, detectDelimiter, delimLabel, decodeBytes, parseVersion, peek, WS, pickCol } from "../assets/core.js";
 
 test("parse handles quotes, embedded delimiters and newlines", () => {
   assert.deepEqual(parse('a,"b,c","d ""x"" e"\n1,2,3', ","), [["a", "b,c", 'd "x" e'], ["1", "2", "3"]]);
@@ -74,6 +74,15 @@ test("decodeBytes reads UTF-8, drops a BOM and falls back to Windows-1252", () =
 test("parseVersion reads the project version", () => {
   assert.equal(parseVersion('[project]\nname = "x"\nversion = "1.2.3"\nrequires-python = ">=3.12"'), "1.2.3");
   assert.equal(parseVersion("no version here"), "");
+});
+test("peek keeps whole lines and short text as it is", () => {
+  assert.equal(peek("a\nb", 100), "a\nb");
+  assert.equal(peek("aaaa\nbbbb\ncccc", 6), "aaaa\nbbbb");
+  assert.equal(peek("x".repeat(30), 10), "x".repeat(30));
+});
+test("detection and column names only need the top of a long text", () => {
+  const long = "h1;h2\n" + "a;1\n".repeat(40000);
+  assert.equal(detectDelimiter(long), ";");
 });
 test("pickCol", () => {
   assert.equal(pickCol("last", 4), 3);

@@ -1,5 +1,5 @@
 // Tidy rows: trim spaces, drop empty rows, remove duplicates, sort, reverse.
-import { parse, toText, shape, columnNames, width, resolveInDelim, resolveOutDelim, pickCol, delimOptions } from "../core.js";
+import { parse, peek, toText, shape, columnNames, width, resolveInDelim, resolveOutDelim, pickCol, delimOptions } from "../core.js";
 
 const EXAMPLE = "name\tscore\n  Zoe \t10\nanna\t 2\n\nBob\t33\nZoe\t10\nanna\t2";
 const noSort = (o) => ["", "none", undefined].includes(o.sortCol);
@@ -40,7 +40,7 @@ export default {
     ...delimOptions(),
   ],
   example: () => EXAMPLE,
-  columns: (text, o) => columnNames(parse(text, resolveInDelim(o, text)), o.header !== false),
+  columns: (text, o) => columnNames(parse(peek(text), resolveInDelim(o, text)), o.header !== false),
   run(text, o) {
     const clean = o.space === "keep" ? (c) => c : o.space === "collapse" ? (c) => c.trim().replace(/\s+/g, " ") : (c) => c.trim();
     let rows = parse(text, resolveInDelim(o, text)).map((r) => r.map(clean));
