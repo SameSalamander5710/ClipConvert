@@ -173,10 +173,14 @@ function convert() {
   justPasted = false;
 }
 
+// Convert on the next frame. A large input (over 200 000 characters) converts at most every 150 ms,
+// so typing in it stays smooth while a conversion takes a second.
 function schedule() {
   if (pending) return;
   pending = true;
-  requestAnimationFrame(() => { pending = false; convert(); });
+  const go = () => { pending = false; convert(); };
+  if (inp.value.length > 200000) setTimeout(go, 150);
+  else requestAnimationFrame(go);
 }
 
 // Input history (see state.js): the buttons and Ctrl+Z work the same on every device.
