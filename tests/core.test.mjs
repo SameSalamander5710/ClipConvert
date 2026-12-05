@@ -9,6 +9,11 @@ test("parse handles quotes, embedded delimiters and newlines", () => {
 test("a mid-cell quote is literal", () => {
   assert.deepEqual(parse('5" pipe\tx', "\t"), [['5" pipe', "x"]]);
 });
+test("a leading BOM is dropped, so header names match", () => {
+  assert.deepEqual(parse("\uFEFFgroup\tvalue\nA\t1", "\t")[0], ["group", "value"]);
+  assert.deepEqual(parse("\uFEFFa b", WS), [["a", "b"]]);
+  assert.equal(detectDelimiter("\uFEFFa;b\n1;2"), ";");
+});
 test("parse trims trailing empty rows and handles CRLF", () => {
   assert.deepEqual(parse("a\tb\r\n1\t2\r\n\r\n", "\t"), [["a", "b"], ["1", "2"]]);
 });

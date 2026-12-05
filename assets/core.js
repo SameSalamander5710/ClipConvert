@@ -40,7 +40,8 @@ export function decodeBytes(buf) {
 // Read the version from the text of pyproject.toml.
 export const parseVersion = (toml) => toml.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "";
 
-export const normalize = (t) => t.replace(/\r\n?/g, "\n");
+// Also drops a leading BOM, which some editors add to copied text and which would break header names.
+export const normalize = (t) => t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
 export function detectDelimiter(text) {
   // Swap quoted text for a placeholder first: delimiters inside quotes do not count.
