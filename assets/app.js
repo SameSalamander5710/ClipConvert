@@ -1,6 +1,7 @@
 // UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
 import tools from "./tools/index.js";
 import { UserError, pickCol, detectDelimiter, delimLabel, decodeBytes, parseVersion } from "./core.js";
+import { createHistory, tabSize, downloadName, downloadFile } from "./state.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "clipconvert.v1";
@@ -145,17 +146,8 @@ function refreshOptions() {
   for (const c of Object.values(controls)) c.wrap.hidden = c.d.showIf ? !c.d.showIf(o) : false;
 }
 
-// Set tab stops to the widest cell, so tab-separated columns line up in the boxes.
-// Only the first 2000 lines count, and cells over 40 characters stay unaligned.
-function fitTabs(el) {
-  let max = -1;
-  for (const line of el.value.split("\n", 2000)) {
-    if (!line.includes("\t")) continue;
-    const cells = line.split("\t");
-    for (let i = 0; i < cells.length - 1; i++) if (cells[i].length > max) max = cells[i].length;
-  }
-  el.style.tabSize = max < 0 ? "" : Math.min(Math.max(max + 2, 4), 40);
-}
+// Tab stops follow the widest cell, so tab-separated columns line up in the boxes.
+function fitTabs(el) { el.style.tabSize = tabSize(el.value); }
 
 function convert() {
   refreshOptions();
@@ -187,33 +179,24 @@ function schedule() {
   requestAnimationFrame(() => { pending = false; convert(); });
 }
 
-// Input history: snapshots of the text, so the buttons and Ctrl+Z work the same on every device.
-// Fast typing merges into one step. Only the last 100 steps (about 20 MB of text) are kept.
-const hist = { stack: [{ t: "", s: "" }], at: 0, typedAt: 0 };
+// Input history (see state.js): the buttons and Ctrl+Z work the same on every device.
+const hist = createHistory();
 let source = "";
 
 function record(typing) {
-  const top = hist.stack[hist.at];
-  if (inp.value === top.t) return;
-  const step = { t: inp.value, s: source }, now = Date.now();
-  if (typing && hist.at > 0 && now - hist.typedAt < 1000) hist.stack[hist.at] = step;
-  else { hist.stack.splice(hist.at + 1, Infinity, step); hist.at++; }
-  hist.typedAt = typing ? now : 0;
-  const size = () => hist.stack.reduce((n, x) => n + x.t.length, 0);
-  while (hist.stack.length > 2 && (hist.stack.length > 100 || size() > 2e7)) { hist.stack.shift(); hist.at--; }
+  hist.record(inp.value, source, typing);
   updateHistory();
 }
 
 function updateHistory() {
-  $("undo").disabled = hist.at === 0;
-  $("redo").disabled = hist.at === hist.stack.length - 1;
+  $("undo").disabled = !hist.canUndo;
+  $("redo").disabled = !hist.canRedo;
 }
 
 function step(delta) {
-  const at = hist.at + delta;
-  if (at < 0 || at >= hist.stack.length) return;
-  hist.at = at; hist.typedAt = 0;
-  ({ t: inp.value, s: source } = hist.stack[at]);
+  const s = delta < 0 ? hist.undo() : hist.redo();
+  if (!s) return;
+  ({ t: inp.value, s: source } = s);
   convert(); updateHistory();
 }
 
@@ -242,21 +225,18 @@ addEventListener("drop", (e) => {
   if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
 });
 
-// Download the output. The extension follows the output delimiter: tab .tsv, comma or semicolon .csv, else .txt.
-function downloadName() {
-  const ext = { tab: "tsv", comma: "csv", semicolon: "csv" }[opts[tool.id].outDelim] ?? "txt";
-  return `${(source || "clipconvert").replace(/\.[^.]*$/, "")}-converted.${ext}`;
-}
+// Download the output. The name and the extension come from state.js.
+const currentName = () => downloadName(source, opts[tool.id].outDelim);
 function updateDownload() {
   const btn = $("download");
   btn.disabled = out.value === "";
-  btn.title = btn.disabled ? "Download the output" : `Download ${downloadName()}`;
+  btn.title = btn.disabled ? "Download the output" : `Download ${currentName()}`;
 }
 function download() {
-  const text = out.value.endsWith("\n") ? out.value : out.value + "\n";
+  const { name, body } = downloadFile(out.value, source, opts[tool.id].outDelim);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  a.download = downloadName();
+  a.href = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
