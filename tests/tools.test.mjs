@@ -285,3 +285,12 @@ test("extract: explains what to set, and a bad pattern is an error", () => {
   assert.equal(run(extract, "abc", { first: 0, last: 0 }).text, "abc");
   assert.throws(() => run(extract, "abc", { by: "text", endPat: "*x" }), /last character/);
 });
+
+test("delimiters: 2+ spaces input, as printed by R, pandas or instruments", () => {
+  const table = "   group  value\n1  Drug A  4.2\n2  Drug B  5.1";
+  assert.equal(run(delimiter, table, { inDelim: "spaces2", outDelim: "comma" }).text, "group,value\n1,Drug A,4.2\n2,Drug B,5.1");
+  assert.equal(run(delimiter, "a  b c", { inDelim: "spaces2", outDelim: "newline" }).text, "a\nb c");
+});
+test("prefix & suffix: output Same as input keeps 2+ spaces", () => {
+  assert.equal(run(prefix, "a  b", { prefix: "<", suffix: ">", inDelim: "spaces2" }).text, "<a>  <b>");
+});

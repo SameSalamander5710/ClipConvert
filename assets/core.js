@@ -2,10 +2,11 @@
 
 export class UserError extends Error {}
 export const WS = Symbol("whitespace");
+export const WS2 = Symbol("2+ spaces");
 
 export const IN_CHOICES = [
   ["auto", "Auto-detect"], ["tab", "Tab"], ["comma", "Comma"], ["semicolon", "Semicolon"],
-  ["space", "Space(s)"], ["pipe", "Pipe |"], ["custom", "Custom..."],
+  ["space", "Space(s)"], ["spaces2", "2+ spaces (aligned columns)"], ["pipe", "Pipe |"], ["custom", "Custom..."],
 ];
 export const OUT_CHOICES = [
   ["tab", "Tab (Excel, GraphPad)"], ["comma", "Comma"], ["semicolon", "Semicolon"],
@@ -71,6 +72,7 @@ export function detectDelimiter(text) {
 
 export function delimLabel(d) {
   if (d === WS) return "Space(s)";
+  if (d === WS2) return "2+ spaces";
   return { "\t": "Tab", ",": "Comma", ";": "Semicolon", "|": "Pipe" }[d] ?? d;
 }
 
@@ -78,6 +80,7 @@ export function resolveInDelim(o, text) {
   const k = o.inDelim || "auto";
   if (k === "auto") return detectDelimiter(text);
   if (k === "space") return WS;
+  if (k === "spaces2") return WS2;
   if (k === "newline") return "\n";
   if (k === "custom") {
     if (!o.inCustom) throw new UserError("Type a custom input delimiter.");
@@ -89,7 +92,7 @@ export function resolveInDelim(o, text) {
 // inDelim is only needed for "Same as input".
 export function resolveOutDelim(o, inDelim) {
   const k = o.outDelim || "tab";
-  if (k === "same") return inDelim === WS ? " " : inDelim ?? "\t";
+  if (k === "same") return inDelim === WS ? " " : inDelim === WS2 ? "  " : inDelim ?? "\t";
   if (k === "space") return " ";
   if (k === "newline") return "\n";
   if (k === "custom") {
@@ -104,7 +107,10 @@ export function resolveOutDelim(o, inDelim) {
 export function parse(text, delim, quotes = true) {
   text = normalize(text);
   let rows;
-  if (delim === WS) {
+  if (delim === WS2) {
+    // Aligned columns: 2 or more spaces (or a tab) split, so "Drug A  4.2" is two cells.
+    rows = text.split("\n").map((l) => (l.trim() === "" ? [""] : l.trim().split(/\s{2,}|\t/)));
+  } else if (delim === WS) {
     // Quoted cells may hold spaces (R write.table style).
     const tok = quotes ? /"((?:[^"]|"")*)"|(\S+)/g : /()(\S+)/g;
     rows = text.split("\n").map((l) => {

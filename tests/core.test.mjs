@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parse, toText, detectDelimiter, delimLabel, decodeBytes, parseVersion, peek, WS, pickCol } from "../assets/core.js";
+import { parse, toText, detectDelimiter, delimLabel, decodeBytes, parseVersion, peek, WS, WS2, pickCol } from "../assets/core.js";
 
 test("parse handles quotes, embedded delimiters and newlines", () => {
   assert.deepEqual(parse('a,"b,c","d ""x"" e"\n1,2,3', ","), [["a", "b,c", 'd "x" e'], ["1", "2", "3"]]);
@@ -29,6 +29,12 @@ test("parse without quotes keeps quotes as characters", () => {
   assert.deepEqual(parse('"a\n"b', "\n", false), [['"a'], ['"b']]);
   assert.deepEqual(parse('"a,b",c', ",", false), [['"a', 'b"', "c"]]);
   assert.deepEqual(parse('"a b" c', WS, false), [['"a', 'b"', "c"]]);
+});
+test("2+ spaces splits aligned columns and keeps single spaces in a cell", () => {
+  assert.deepEqual(parse("group  value\nDrug A  4.2\n  Control   5.1", WS2), [["group", "value"], ["Drug A", "4.2"], ["Control", "5.1"]]);
+  assert.deepEqual(parse("a b  c\td", WS2), [["a b", "c", "d"]]);
+  assert.deepEqual(parse("one cell only", WS2), [["one cell only"]]);
+  assert.equal(delimLabel(WS2), "2+ spaces");
 });
 test("whitespace delimiter keeps quoted cells together", () => {
   assert.deepEqual(parse('"a b" c "d ""x"""\n1 2 3', WS), [["a b", "c", 'd "x"'], ["1", "2", "3"]]);
