@@ -245,12 +245,14 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+let copyTimer = 0;
 async function copy() {
   const btn = $("copy");
   try { await navigator.clipboard.writeText(out.value); }
   catch { out.select(); document.execCommand("copy"); }
   btn.textContent = "Copied";
-  setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { btn.textContent = "Copy"; }, 1200);
 }
 
 // Wire up
