@@ -44,9 +44,11 @@ export const parseVersion = (toml) => toml.match(/^version\s*=\s*"([^"]+)"/m)?.[
 export const normalize = (t) => t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
 export function detectDelimiter(text) {
-  // Swap quoted text for a placeholder first: delimiters inside quotes do not count.
-  const lines = normalize(text).split("\n").filter((l) => l.trim() !== "").slice(0, 10)
-    .map((l) => l.replace(/"(?:[^"]|"")*"/g, "x"));
+  // Swap quoted text for a placeholder first: delimiters inside quotes do not count, and a quoted
+  // cell may run over several lines. A quote only opens a cell at a line start or after a delimiter
+  // or a space, so a quote inside a cell, as in 5", is left alone.
+  const lines = normalize(text).replace(/(^|[\t ;,|])"(?:[^"]|"")*"/gm, "$1x")
+    .split("\n").filter((l) => l.trim() !== "").slice(0, 10);
   let best = null, bestTotal = 0;
   for (const c of ["\t", ";", "|", ","]) {
     const counts = lines.map((l) => l.split(c).length - 1);

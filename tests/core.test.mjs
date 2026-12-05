@@ -38,6 +38,14 @@ test("detectDelimiter ignores delimiters inside quotes", () => {
   assert.equal(detectDelimiter('a,"b;c"\nd,"e;f"'), ",");
   assert.equal(detectDelimiter('"x\ty"\t1\n"z\tw"\t2'), "\t");
 });
+test("detectDelimiter sees through quoted cells that run over several lines", () => {
+  assert.equal(detectDelimiter('"Hello, big, world\nfoo"\tx\n"a, b, c\nd"\ty'), "\t");
+  assert.equal(detectDelimiter('"a;b\nc;d";1,5\n"e;f\ng";2,5'), ";");
+});
+test("detectDelimiter leaves a quote inside a cell alone", () => {
+  assert.equal(detectDelimiter('5" pipe;7" tube;a\nplain;b;c'), ";");
+  assert.equal(detectDelimiter('5" a,b,c\t7" d,e,f\n1\t2'), "\t");
+});
 test("detectDelimiter finds spaces when cells are quoted", () => {
   assert.equal(detectDelimiter('"a b" c\n"d e" f'), WS);
   assert.equal(detectDelimiter('"1" "x y" 3'), WS);
