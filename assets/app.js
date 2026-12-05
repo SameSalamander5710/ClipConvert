@@ -1,7 +1,7 @@
 // UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
 import tools from "./tools/index.js";
 import { UserError, pickCol, detectDelimiter, delimLabel, decodeBytes, parseVersion } from "./core.js";
-import { createHistory, tabSize, downloadName, downloadFile } from "./state.js";
+import { createHistory, tabSize, numberValue, downloadName, downloadFile } from "./state.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "clipconvert.v1";
@@ -110,7 +110,7 @@ function buildOptions() {
     if (d.placeholder) el.placeholder = d.placeholder;
     if (d.title) wrap.title = d.title;
     el.addEventListener("input", () => {
-      o[d.id] = d.type === "checkbox" ? el.checked : d.type === "number" ? (el.valueAsNumber || d.default) : el.value;
+      o[d.id] = d.type === "checkbox" ? el.checked : d.type === "number" ? numberValue(el.valueAsNumber, d.default) : el.value;
       persist(); schedule();
     });
     controls[d.id] = { d, wrap, el, key: null };

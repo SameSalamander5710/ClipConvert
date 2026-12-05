@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHistory, tabSize, downloadName, downloadFile } from "../assets/state.js";
+import { createHistory, tabSize, numberValue, downloadName, downloadFile } from "../assets/state.js";
 
 // A clock we move by hand, to test typing merges.
 const clock = () => { let t = 1000; return { now: () => t, tick: (ms) => { t += ms; } }; };
@@ -72,4 +72,9 @@ test("download name: extension from the delimiter, base name from the loaded fil
 test("download file: adds a final newline once", () => {
   assert.equal(downloadFile("a\tb", "", "tab").body, "a\tb\n");
   assert.equal(downloadFile("a\tb\n", "", "tab").body, "a\tb\n");
+});
+test("numberValue: 0 is a value, an empty field gives the default", () => {
+  assert.equal(numberValue(0, 3), 0);
+  assert.equal(numberValue(7, 3), 7);
+  assert.equal(numberValue(NaN, 3), 3);
 });

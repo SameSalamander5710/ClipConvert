@@ -42,6 +42,9 @@ export function tabSize(text) {
   return max < 0 ? "" : Math.min(Math.max(max + 2, 4), 40);
 }
 
+// The value of a number field. 0 is a real value, and only an empty or broken field gives the default.
+export const numberValue = (n, fallback) => (Number.isNaN(n) ? fallback : n);
+
 // The extension follows the output delimiter: tab .tsv, comma or semicolon .csv, else .txt.
 // A loaded file keeps its name: data.csv gives data-converted.tsv.
 export function downloadName(source, outDelim) {
