@@ -272,7 +272,7 @@ inp.addEventListener("paste", () => { justPasted = true; });
 $("copy").addEventListener("click", copy);
 $("download").addEventListener("click", download);
 $("auto").addEventListener("change", persist);
-$("useAsInput").addEventListener("click", () => setInput(out.value));
+$("useAsInput").addEventListener("click", () => setInput(out.value, source));
 $("clear").addEventListener("click", () => setInput(""));
 $("example").addEventListener("click", () => {
   const ex = tool.example;
