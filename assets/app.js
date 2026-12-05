@@ -217,6 +217,11 @@ async function loadFile(file) {
   if (text.includes("\u0000")) return warn(`${file.name} does not look like a text file.`);
   setInput(text, file.name);
 }
+$("open").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+  e.target.value = "";   // so the same file can be opened again
+});
 const dropPane = inp.closest(".pane");
 const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
 let dragDepth = 0;
