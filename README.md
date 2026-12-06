@@ -6,18 +6,19 @@ Hosted version: https://SameSalamander5710.github.io/ClipConvert/
 
 ## Tools
 
-- **Delimiters**: comma, tab, semicolon, space, pipe or custom, in and out.
+- **Delimiters**: comma, tab, semicolon, space, pipe or custom, in and out. "2+ spaces" reads aligned text (R `print`, pandas `to_string`, instrument files) and keeps single spaces inside a cell. Auto-detect picks it when every line has a gap of 2 or more spaces.
 - **Prefix & suffix**: add text before and after every item, or remove from the start and end: the first N and last M characters, or specific text, or a pattern. The delimiter and the layout stay as they are, so a typical flow is Delimiters, then "Use as input", then this tab. Items are read as they are, so quotes are ordinary characters here. To change quote style, remove the old quotes, then add new ones.
 - **Extract**: keep only the start and/or the end of every item: the first N and last M characters, or the text before or after a marker. With both ends, they are joined, with a text of your choice between them (for example ` & `).
+- **Find & replace**: replace text in every cell, or in one column, as plain text or a regular expression. It works cell by cell, so delimiters and quotes are never touched. In a regular expression, `^` and `$` apply per cell and `$1` is the first group in the replacement.
 - **Column to table**: cut a pasted column into a table, with a break every N items or at blank lines. 9 rows with a break of 3 gives a 3 x 3 table. Each group can become a row or a column.
-- **Clean & sort**: trim or collapse spaces, drop empty rows, remove duplicates (whole row or by one column), sort by a column, and reverse the row order, column order or both. Numbers (also with a decimal comma) sort by value, other text sorts naturally (item2 before item10), and empty cells go last. A header row stays on top.
+- **Clean & sort**: trim or collapse spaces, drop empty rows, remove duplicates (whole row or by one column), sort by a column, fill down empty cells from the row above (for merged Excel cells and pivot tables), and reverse the row order, column order or both. Numbers (also with a decimal comma) sort by value, other text sorts naturally (item2 before item10), and empty cells go last. A header row stays on top.
 - **Long / wide**: tidy long data to one column per group, and back. Optional ID column for paired or repeated data, with a choice to keep the first, keep the last or join repeated values. Values are kept as text, so numbers are never reformatted.
 
 **Patterns.** In the text fields of Remove and Extract, `*` stands for the text you want to select, next to a marker. In the prefix, `*-` is everything before the first `-`. In the suffix, `_*` is everything after the last `_`. Text without a `*` is matched literally at the start or end, so `Frui` removes `Frui` from `Fruit-Apple`. The marker itself is left alone (`*-` turns `Fruit-Apple_32` into `-Apple_32`, and Extract gives `Fruit`), unless you tick "Include the marker". Remove takes out exactly what Extract would pull out.
 
 Both text boxes are editable. The input box is shared by all tools, so paste once and try each tab, or chain tools with "Use as input". The input line shows which delimiter Auto-detect picked.
 
-Output uses tabs by default, so it pastes straight into Excel and GraphPad. Options and the theme are remembered in your browser. Your data never is.
+Output uses tabs by default, so it pastes straight into Excel and GraphPad. The output box is editable too, but a change to the input or the options replaces it. Open a file with the button above the input, or drop it anywhere on the page. The download button saves `.tsv`, `.csv` or `.txt` by the output delimiter. Options and the theme are remembered in your browser. Your data never is.
 
 ## Run locally
 
@@ -41,6 +42,7 @@ assets/style.css        layout, light and dark theme
 assets/app.js           tabs, option controls, live conversion, copy and paste
 assets/core.js          parse, write and detect delimiters
 assets/cut.js           cut the ends of items by length, text or pattern
+assets/state.js         input history, tab stops and download file (no DOM, tested)
 assets/tools/*.js       one file per tool, listed in tools/index.js
 tests/*.test.mjs        node:test tests
 src/clipconvert/        uv launcher
