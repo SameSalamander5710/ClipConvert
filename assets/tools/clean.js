@@ -1,4 +1,4 @@
-// Tidy rows: trim spaces, drop empty rows, remove duplicates, sort, reverse.
+// Tidy rows: trim spaces, drop empty rows, fill down, remove duplicates, sort, reverse.
 import { parse, peek, toText, shape, columnNames, width, resolveInDelim, resolveOutDelim, pickCol, delimOptions } from "../core.js";
 
 const EXAMPLE = "name\tscore\n  Zoe \t10\nanna\t 2\n\nBob\t33\nZoe\t10\nanna\t2";
@@ -23,12 +23,14 @@ export default {
   id: "clean-sort",
   name: "Clean & sort",
   short: "Tidy, dedupe, sort or reverse",
-  blurb: "Trim spaces, drop empty rows, remove duplicates, sort, or reverse the row or column order. Numbers sort by value, empty cells go last.",
+  blurb: "Trim spaces, drop empty rows, fill down merged cells, remove duplicates, sort, or reverse the row or column order. Numbers sort by value, empty cells go last.",
   options: [
     { id: "header", label: "First row is a header", type: "checkbox", default: true },
     { id: "space", label: "Spaces", type: "select", default: "trim",
       choices: [["keep", "Keep as is"], ["trim", "Trim ends"], ["collapse", "Trim and collapse repeats"]] },
     { id: "dropEmpty", label: "Remove empty rows", type: "checkbox", default: true },
+    { id: "fillDown", label: "Fill down first N columns", type: "number", default: 0, min: 0,
+      title: "Fill empty cells from the cell above, in the first N columns. For merged cells and pivot tables, where only the first row of a group has the label. Empty rows are removed first." },
     { id: "dedupe", label: "Remove duplicates", type: "checkbox", default: false },
     { id: "keyCol", label: "Compare by", type: "column", allowNone: true, noneLabel: "(whole row)", default: "none",
       showIf: (o) => !!o.dedupe },
@@ -53,6 +55,18 @@ export default {
       const before = rows.length;
       rows = rows.filter((r) => r.some((c) => c !== ""));
       if (rows.length < before) removed.push(plural(before - rows.length, "empty row"));
+    }
+    const fill = Math.min(n, Math.max(0, Math.floor(Number(o.fillDown) || 0)));
+    if (fill) {
+      const above = Array(fill).fill("");
+      let filled = 0;
+      for (const r of rows) {
+        for (let c = 0; c < fill; c++) {
+          if ((r[c] ?? "") !== "") above[c] = r[c];
+          else if (above[c] !== "") { while (r.length < c) r.push(""); r[c] = above[c]; filled++; }
+        }
+      }
+      if (filled) parts.push(`${plural(filled, "cell")} filled`);
     }
     if (o.dedupe) {
       const k = pickCol(o.keyCol, n, "none"), seen = new Set(), before = rows.length;

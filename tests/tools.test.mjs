@@ -300,3 +300,24 @@ test("clean: duplicate rows ignore empty cells at the end of a short row", () =>
   assert.equal(r.text, "a\tb\nc\td\t");
   assert.match(r.info, /removed 1 duplicate/);
 });
+
+test("clean: fill down copies the label from the row above, as from merged Excel cells", () => {
+  const src = "Control\t4.2\n\t5.1\nDrug A\t6.3\n\t7.0";
+  const r = run(clean, src, { header: false, fillDown: 1 });
+  assert.equal(r.text, "Control\t4.2\nControl\t5.1\nDrug A\t6.3\nDrug A\t7.0");
+  assert.match(r.info, /2 cells filled/);
+});
+test("clean: fill down works per column, skips the header and never fills past the first row", () => {
+  const src = "g\tsub\tv\n\tx\t1\nA\t\t2\n\t\t3\nB\ty\t4";
+  assert.equal(run(clean, src, { fillDown: 2 }).text, "g\tsub\tv\n\tx\t1\nA\tx\t2\nA\tx\t3\nB\ty\t4");
+  assert.equal(run(clean, src, { fillDown: 0 }).text, src);
+  assert.equal(run(clean, "a\tb\n\t1", { fillDown: 5 }).text, "a\tb\n\t1");
+});
+test("clean: fill down fills short rows and empty rows are removed first", () => {
+  assert.equal(run(clean, "A\tx\ty\nB", { header: false, fillDown: 3 }).text, "A\tx\ty\nB\tx\ty");
+  assert.equal(run(clean, "A\t1\n\t\n\t2", { header: false, fillDown: 1 }).text, "A\t1\nA\t2");
+});
+test("clean: fill down runs before sort, so a pivot style paste can be sorted", () => {
+  const r = run(clean, "g\tv\nb\t2\n\t1\na\t3", { fillDown: 1, sortCol: "1" });
+  assert.equal(r.text, "g\tv\nb\t1\nb\t2\na\t3");
+});
