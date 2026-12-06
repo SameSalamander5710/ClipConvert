@@ -6,6 +6,7 @@ import delimiter from "../assets/tools/delimiter.js";
 import clean from "../assets/tools/clean.js";
 import prefix from "../assets/tools/prefix.js";
 import extract from "../assets/tools/extract.js";
+import find from "../assets/tools/find.js";
 
 const run = (tool, text, o = {}) => {
   const full = {};
@@ -320,4 +321,55 @@ test("clean: fill down fills short rows and empty rows are removed first", () =>
 test("clean: fill down runs before sort, so a pivot style paste can be sorted", () => {
   const r = run(clean, "g\tv\nb\t2\n\t1\na\t3", { fillDown: 1, sortCol: "1" });
   assert.equal(r.text, "g\tv\nb\t1\nb\t2\na\t3");
+});
+
+const SAMPLES = "sample\tvalue\nSample_01\t4.2\nSample_02\tNA\nsample_03\t5.1";
+test("find: replaces text in every cell, and the header row is left alone", () => {
+  const r = run(find, SAMPLES, { find: "Sample_", replace: "S" });
+  assert.equal(r.text, "sample\tvalue\nS01\t4.2\nS02\tNA\nS03\t5.1");
+  assert.match(r.info, /3 cells changed/);
+  assert.equal(run(find, SAMPLES, { find: "sample", replace: "id", header: false }).text, "id\tvalue\nid_01\t4.2\nid_02\tNA\nid_03\t5.1");
+});
+test("find: an empty replacement removes the text", () => {
+  assert.equal(run(find, "Sample_01\nSample_02", { find: "Sample_", header: false, inDelim: "newline" }).text, "01\n02");
+});
+test("find: match case is off by default and can be turned on", () => {
+  assert.equal(run(find, SAMPLES, { find: "sample_", replace: "x" }).text, "sample\tvalue\nx01\t4.2\nx02\tNA\nx03\t5.1");
+  const r = run(find, SAMPLES, { find: "sample_", replace: "x", matchCase: true });
+  assert.equal(r.text, "sample\tvalue\nSample_01\t4.2\nSample_02\tNA\nx03\t5.1");
+  assert.match(r.info, /1 cell changed/);
+});
+test("find: in one column only", () => {
+  const src = "a\tb\nx1\tx2\nx3\tx4";
+  assert.equal(run(find, src, { find: "x", replace: "y", col: "1" }).text, "a\tb\nx1\ty2\nx3\ty4");
+  assert.equal(run(find, src, { find: "x", replace: "y", col: "none" }).text, "a\tb\ny1\ty2\ny3\ty4");
+});
+test("find: whole cell only changes exact cells, as for NA tokens", () => {
+  const src = "k\tv\na\tNA\nNAME\tna\nb\tN/A";
+  const r = run(find, src, { find: "NA", replace: "", whole: true });
+  assert.equal(r.text, "k\tv\na\t\nNAME\t\nb\tN/A");
+  assert.equal(run(find, src, { find: "^(NA|N/A)$", replace: "", regex: true }).text, "k\tv\na\t\nNAME\t\nb\t");
+});
+test("find: whole cell with nothing to find fills empty cells", () => {
+  assert.equal(run(find, "a\tb\n1\t\n\t2", { whole: true, replace: "0" }).text, "a\tb\n1\t0\n0\t2");
+});
+test("find: regular expressions, anchors per cell, and $1 groups", () => {
+  assert.equal(run(find, "id\n007\n0100", { find: "^0+", regex: true }).text, "id\n7\n100");
+  assert.equal(run(find, "r\n12-34", { find: "(\\d+)-(\\d+)", replace: "$2-$1", regex: true }).text, "r\n34-12");
+});
+test("find: plain text is not a pattern and the replacement is not read for $", () => {
+  assert.equal(run(find, "a\n1.5 (x)", { find: "(x)", replace: "$&!" }).text, "a\n1.5 $&!");
+  assert.equal(run(find, "a\n1.5", { find: ".", replace: ",", header: true }).text, "a\n1,5");
+  assert.equal(run(find, "a\nb\tc", { find: "\\t", replace: "-", inDelim: "newline" }).text, "a\nb-c");
+});
+test("find: delimiters and quotes are never touched", () => {
+  const r = run(find, '"a,b",c', { find: ",", replace: ";", header: false, inDelim: "comma", outDelim: "comma" });
+  assert.equal(r.text, "a;b,c");
+  assert.equal(run(find, '"a,b",c', { find: "a", replace: "z", header: false, inDelim: "comma", outDelim: "comma" }).text, '"z,b",c');
+});
+test("find: nothing to find, no match, and a bad pattern are explained", () => {
+  assert.match(run(find, SAMPLES).info, /Type the text to find/);
+  assert.equal(run(find, SAMPLES).text, SAMPLES);
+  assert.match(run(find, SAMPLES, { find: "zzz" }).info, /No cell matched/);
+  assert.throws(() => run(find, SAMPLES, { find: "(", regex: true }), /Not a valid pattern/);
 });

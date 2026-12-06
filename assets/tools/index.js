@@ -2,8 +2,9 @@
 import delimiter from "./delimiter.js";
 import prefix from "./prefix.js";
 import extract from "./extract.js";
+import find from "./find.js";
 import breaks from "./breaks.js";
 import clean from "./clean.js";
 import reshape from "./reshape.js";
 
-export default [delimiter, prefix, extract, breaks, clean, reshape];
+export default [delimiter, prefix, extract, find, breaks, clean, reshape];
