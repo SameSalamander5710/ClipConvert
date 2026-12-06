@@ -294,3 +294,9 @@ test("delimiters: 2+ spaces input, as printed by R, pandas or instruments", () =
 test("prefix & suffix: output Same as input keeps 2+ spaces", () => {
   assert.equal(run(prefix, "a  b", { prefix: "<", suffix: ">", inDelim: "spaces2" }).text, "<a>  <b>");
 });
+
+test("clean: duplicate rows ignore empty cells at the end of a short row", () => {
+  const r = run(clean, "a\tb\na\tb\t\nc\td\t", { header: false, dedupe: true });
+  assert.equal(r.text, "a\tb\nc\td\t");
+  assert.match(r.info, /removed 1 duplicate/);
+});

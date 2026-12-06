@@ -56,7 +56,8 @@ export default {
     if (o.dedupe) {
       const k = pickCol(o.keyCol, n, "none"), seen = new Set(), before = rows.length;
       rows = rows.filter((r) => {
-        const key = k < 0 ? r.join("\u0001") : r[k] ?? "";
+        // Rows are padded to the full width, so a short row equals the same row with empty cells at the end.
+        const key = k < 0 ? Array.from({ length: n }, (_, i) => r[i] ?? "").join("\u0001") : r[k] ?? "";
         return seen.has(key) ? false : (seen.add(key), true);
       });
       if (rows.length < before) removed.push(plural(before - rows.length, "duplicate"));
