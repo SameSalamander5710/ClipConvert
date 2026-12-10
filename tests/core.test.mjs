@@ -6,6 +6,18 @@ test("parse handles quotes, embedded delimiters and newlines", () => {
   assert.deepEqual(parse('a,"b,c","d ""x"" e"\n1,2,3', ","), [["a", "b,c", 'd "x" e'], ["1", "2", "3"]]);
   assert.deepEqual(parse('"a\nb"\tc', "\t"), [["a\nb", "c"]]);
 });
+test("spaces before an opening quote are skipped", () => {
+  assert.deepEqual(parse('"a", "b",  "c, d"', ","), [["a", "b", "c, d"]]);
+  assert.deepEqual(parse('"a" ; "b"', ";"), [["a ", "b"]]);
+  assert.deepEqual(parse('"a", "b"', ", "), [["a", "b"]]);
+  assert.deepEqual(parse('a,  "b', ","), [["a", "b"]]);
+});
+test("a space delimiter is not skipped as a space before a quote", () => {
+  assert.deepEqual(parse('a  "b"', " "), [["a", "", "b"]]);
+});
+test("spaces before a quote stay when quotes are off", () => {
+  assert.deepEqual(parse('"a", "b"', ",", false), [['"a"', ' "b"']]);
+});
 test("a mid-cell quote is literal", () => {
   assert.deepEqual(parse('5" pipe\tx', "\t"), [['5" pipe', "x"]]);
 });

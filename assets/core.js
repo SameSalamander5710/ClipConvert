@@ -104,7 +104,7 @@ export function resolveOutDelim(o, inDelim) {
   return CHARS[k];
 }
 
-// Split text to rows of cells. A quote only counts at the start of a cell.
+// Split text to rows of cells. A quote only counts at the start of a cell, after any spaces: "a", "b".
 // quotes = false reads every cell as it is: a quote is then just a character.
 export function parse(text, delim, quotes = true) {
   text = normalize(text);
@@ -125,8 +125,10 @@ export function parse(text, delim, quotes = true) {
     let row = [], i = 0;
     for (;;) {
       let field = "";
-      if (quotes && text[i] === '"') {
-        i++;
+      let k = i;
+      while (quotes && text[k] === " " && !text.startsWith(delim, k)) k++;
+      if (quotes && text[k] === '"') {
+        i = k + 1;
         for (;;) {
           const q = text.indexOf('"', i);
           if (q < 0) { field += text.slice(i); i = n; break; }

@@ -78,6 +78,13 @@ test("delimiters: semicolon with decimal comma to comma/point CSV", () => {
   const r = run(delimiter, "a;b\n1,5;2,25", { outDelim: "comma", decimal: "c2p" });
   assert.equal(r.text, "a,b\n1.5,2.25");
 });
+test("delimiters: quoted cells after comma and space lose their quotes", () => {
+  const src = '"C1", "C2", "C3", "C4"';
+  assert.equal(run(delimiter, src).text, "C1\tC2\tC3\tC4");
+  assert.equal(run(delimiter, src, { outDelim: "newline" }).text, "C1\nC2\nC3\nC4");
+  assert.equal(run(delimiter, src, { outDelim: "semicolon" }).text, "C1;C2;C3;C4");
+  assert.equal(run(delimiter, '"a, b", "c"', { outDelim: "comma" }).text, '"a, b",c');
+});
 test("delimiters: transpose and custom delimiter", () => {
   assert.equal(run(delimiter, "a\tb\tc\n1\t2\t3", { transpose: true }).text, "a\t1\nb\t2\nc\t3");
   assert.equal(run(delimiter, "a::b::c", { inDelim: "custom", inCustom: "::", outDelim: "comma" }).text, "a,b,c");
