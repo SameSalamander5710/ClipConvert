@@ -14,6 +14,7 @@ const saved = store.get();
 const opts = saved.opts || {};
 let tool = tools[0];
 let controls = {};
+let fieldsBox = null, checksBox = null;
 let pending = false, justPasted = false;
 let themeMode = saved.theme || "auto";
 
@@ -83,39 +84,83 @@ tabs.addEventListener("keydown", (e) => {
   $("tab-" + tool.id).focus();
 });
 
-// Option controls are built from the tool definition.
+// Option controls are built from the tool definition. The delimiters sit in their own column on the
+// left; the other fields come first on the right, then the checkboxes in a second row.
 function buildOptions() {
   const box = $("options");
   box.replaceChildren();
   controls = {};
   const o = opts[tool.id];
-  for (const d of tool.options) {
-    const wrap = document.createElement("label");
-    wrap.className = "opt";
-    let el;
-    if (d.type === "checkbox") {
-      el = document.createElement("input"); el.type = "checkbox"; el.checked = !!o[d.id];
-      wrap.classList.add("check"); wrap.append(el, d.label);
-    } else {
-      const cap = document.createElement("span"); cap.textContent = d.label;
-      if (d.type === "text" || d.type === "number") {
-        el = document.createElement("input"); el.type = d.type; el.value = o[d.id] ?? "";
-        if (d.min !== undefined) el.min = d.min;
-      } else {
-        el = document.createElement("select");
-        if (d.type === "select") fill(el, d.choices, o[d.id]);
-      }
-      wrap.append(cap, el);
-    }
-    if (d.placeholder) el.placeholder = d.placeholder;
-    if (d.title) wrap.title = d.title;
-    el.addEventListener("input", () => {
-      o[d.id] = d.type === "checkbox" ? el.checked : d.type === "number" ? numberValue(el.valueAsNumber, d.default) : el.value;
-      persist(); schedule();
-    });
-    controls[d.id] = { d, wrap, el, key: null };
-    box.append(wrap);
+
+  const delims = document.createElement("div");
+  delims.className = "delims";
+  fieldsBox = document.createElement("div");
+  fieldsBox.className = "fields";
+  checksBox = document.createElement("div");
+  checksBox.className = "checks";
+  const others = document.createElement("div");
+  others.className = "others";
+  others.append(fieldsBox, checksBox);
+  box.append(delims, others);
+
+  const byId = new Map(tool.options.map((d) => [d.id, d]));
+  // The left column always shows an input and an output delimiter. A tool with a fixed input,
+  // such as a column, shows a disabled "Column" picker.
+  const inSel = byId.get("inDelim");
+  if (inSel) {
+    delims.append(control(inSel, o));
+    if (byId.has("inCustom")) delims.append(control(byId.get("inCustom"), o));
+  } else delims.append(fixedColumn());
+  const outSel = byId.get("outDelim");
+  if (outSel) {
+    delims.append(control(outSel, o));
+    if (byId.has("outCustom")) delims.append(control(byId.get("outCustom"), o));
   }
+
+  const skip = new Set(["inDelim", "inCustom", "outDelim", "outCustom"]);
+  const rest = tool.options.filter((d) => !skip.has(d.id));
+  for (const d of rest) if (d.type !== "checkbox") fieldsBox.append(control(d, o));
+  for (const d of rest) if (d.type === "checkbox") checksBox.append(control(d, o));
+}
+
+// A disabled picker for a tool whose input is one column.
+function fixedColumn() {
+  const wrap = document.createElement("label");
+  wrap.className = "opt";
+  const cap = document.createElement("span"); cap.textContent = "Input delimiter";
+  const el = document.createElement("select"); el.disabled = true;
+  el.append(new Option("Column", "newline"));
+  wrap.append(cap, el);
+  return wrap;
+}
+
+// Build one option control and wire it to the stored settings.
+function control(d, o) {
+  const wrap = document.createElement("label");
+  wrap.className = "opt";
+  let el;
+  if (d.type === "checkbox") {
+    el = document.createElement("input"); el.type = "checkbox"; el.checked = !!o[d.id];
+    wrap.classList.add("check"); wrap.append(el, d.label);
+  } else {
+    const cap = document.createElement("span"); cap.textContent = d.label;
+    if (d.type === "text" || d.type === "number") {
+      el = document.createElement("input"); el.type = d.type; el.value = o[d.id] ?? "";
+      if (d.min !== undefined) el.min = d.min;
+    } else {
+      el = document.createElement("select");
+      if (d.type === "select") fill(el, d.choices, o[d.id]);
+    }
+    wrap.append(cap, el);
+  }
+  if (d.placeholder) el.placeholder = d.placeholder;
+  if (d.title) wrap.title = d.title;
+  el.addEventListener("input", () => {
+    o[d.id] = d.type === "checkbox" ? el.checked : d.type === "number" ? numberValue(el.valueAsNumber, d.default) : el.value;
+    persist(); schedule();
+  });
+  controls[d.id] = { d, wrap, el, key: null };
+  return wrap;
 }
 
 function fill(el, choices, value) {
@@ -144,6 +189,8 @@ function refreshOptions() {
     // Not stored: until you pick a column, the picker keeps following its default as the input changes.
   }
   for (const c of Object.values(controls)) c.wrap.hidden = c.d.showIf ? !c.d.showIf(o) : false;
+  if (fieldsBox) fieldsBox.hidden = ![...fieldsBox.children].some((c) => !c.hidden);
+  if (checksBox) checksBox.hidden = ![...checksBox.children].some((c) => !c.hidden);
 }
 
 // Tab stops follow the widest cell, so tab-separated columns line up in the boxes.

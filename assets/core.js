@@ -16,7 +16,7 @@ const CHARS = { tab: "\t", comma: ",", semicolon: ";", pipe: "|" };
 const unescape = (s) => s.replace(/\\t/g, "\t");
 export { unescape as unescapeText };
 
-export const COLUMN_CHOICE = ["newline", "Column (one value per line)"];
+export const COLUMN_CHOICE = ["newline", "Column"];
 
 // Delimiter options shared by the tools. Extra choices go before "Custom...".
 // sameOut adds "Same as input" and makes it the default output delimiter.
