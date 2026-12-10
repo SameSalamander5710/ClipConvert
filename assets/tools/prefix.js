@@ -11,7 +11,7 @@ export default {
   id: "prefix-suffix",
   name: "Prefix & suffix",
   short: "Add or remove text at the ends",
-  blurb: "Add text before and after every item, for example quotes, or remove characters, text or a pattern from the start and the end. The delimiters and the layout stay as they are.",
+  blurb: "Add text before and after every item, for example quotes, or remove characters, text or a pattern from the start and the end.",
   options: [
     { id: "mode", label: "Mode", type: "select", default: "add",
       choices: [["add", "Add"], ["removeChars", "Remove first / last characters"], ["removeText", "Remove text or pattern"]] },

@@ -22,7 +22,7 @@ export default {
   id: "find-replace",
   name: "Find & replace",
   short: "Replace text in cells",
-  blurb: "Find text in every cell, or in one column, and replace it. It works cell by cell, so delimiters and quotes are never touched. Tick Regular expression for patterns.",
+  blurb: "Find text in every cell, or in one column, and replace it. It works cell by cell, so delimiters and quotes are never touched.",
   options: [
     { id: "find", label: "Find", type: "text", default: "", placeholder: "Sample_" },
     { id: "replace", label: "Replace with", type: "text", default: "", placeholder: "(nothing)" },

@@ -23,7 +23,7 @@ export default {
   id: "clean-sort",
   name: "Clean & sort",
   short: "Tidy, dedupe, sort or reverse",
-  blurb: "Trim spaces, drop empty rows, fill down merged cells, remove duplicates, sort, or reverse the row or column order. Numbers sort by value, empty cells go last.",
+  blurb: "Trim spaces, drop empty rows, fill down merged cells, remove duplicates, sort, or reverse the row or column order.",
   options: [
     { id: "header", label: "First row is a header", type: "checkbox", default: true },
     { id: "space", label: "Spaces", type: "select", default: "trim",
