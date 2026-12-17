@@ -1,6 +1,6 @@
 # ClipConvert
 
-Fast converters for data on your clipboard. Paste on the left, copy the result on the right. Everything runs in your browser, nothing is uploaded.
+A lightweight, client-side toolkit for cleaning, reshaping, and converting tabular text and lists on your clipboard: from delimiter conversion and regex replace to long/wide pivoting and Venn diagrams. All running locally in your browser with zero uploads.
 
 Hosted version: https://SameSalamander5710.github.io/ClipConvert/
 
