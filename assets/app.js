@@ -1,7 +1,9 @@
 // UI shell: tabs (all tools share one input box), auto-built option controls, live conversion, copy and paste.
+// The Venn tab (tool.lists) adds two more input boxes and a clickable diagram.
 import tools from "./tools/index.js";
 import { UserError, pickCol, detectDelimiter, delimLabel, decodeBytes, parseVersion } from "./core.js";
-import { createHistory, tabSize, numberValue, downloadName, downloadFile } from "./state.js";
+import { layout, listName, shortName, vennSvg, WIDTH } from "./tools/venn.js";
+import { createHistory, tabSize, numberValue, downloadName, downloadFile, imageName } from "./state.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "clipconvert.v1";
@@ -16,9 +18,15 @@ let tool = tools[0];
 let controls = {};
 let fieldsBox = null, checksBox = null;
 let pending = false, justPasted = false;
+let selected = [], vennView = null;   // Venn tab: the regions whose items show in the output, and the last diagram
 let themeMode = saved.theme || "auto";
 
 const inp = $("in"), out = $("out"), status = $("status");
+// The input boxes. List 1 is the shared input box, lists 2 and 3 only show on the Venn tab.
+const lists = [1, 2, 3].map((n) => {
+  const sfx = n === 1 ? "" : String(n);
+  return { box: $("in" + sfx), label: $("inLabel" + sfx), info: $("inInfo" + sfx) };
+});
 $("auto").checked = !!saved.auto;
 
 const persist = () => {
@@ -68,6 +76,9 @@ function select(id) {
   $("panel").setAttribute("aria-labelledby", "tab-" + id);
   $("title").textContent = tool.name;
   $("blurb").textContent = tool.blurb;
+  $("panes").classList.toggle("venn", !!tool.lists);
+  for (const el of document.querySelectorAll(".venn-only")) el.hidden = !tool.lists;
+  if (!tool.lists) lists[0].label.textContent = "Input";
   if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
   buildOptions();
   convert();
@@ -198,35 +209,157 @@ function fitTabs(el) { el.style.tabSize = tabSize(el.value); }
 
 function convert() {
   refreshOptions();
-  const lines = inp.value === "" ? 0 : inp.value.replace(/\n$/, "").split("\n").length;
-  const o = opts[tool.id], info = source ? [source] : [];
-  if (lines) info.push(`${lines} line${lines === 1 ? "" : "s"}`);
-  if (lines && o.inDelim === "auto") info.push(`detected: ${delimLabel(detectDelimiter(inp.value))}`);
-  $("inInfo").textContent = info.join(" - ");
-  let res;
-  if (inp.value.trim() === "") res = { text: "", info: "Paste data on the left to convert it.", warn: "" };
-  else {
-    try { res = tool.run(inp.value, opts[tool.id]); }
-    catch (e) {
-      if (!(e instanceof UserError)) console.error(e);
-      res = { text: "", warn: e instanceof UserError ? e.message : "Unexpected error: " + e.message };
-    }
-  }
+  const res = tool.lists ? convertLists() : convertText();
   out.value = res.text;
-  fitTabs(inp); fitTabs(out); updateDownload();
+  for (const l of lists) fitTabs(l.box);
+  fitTabs(out); updateDownload();
   status.textContent = res.warn || res.info || "";
   status.classList.toggle("warn", !!res.warn);
   if (justPasted && $("auto").checked && res.text) copy();
   justPasted = false;
 }
 
-// Convert on the next frame. A large input (over 200 000 characters) converts at most every 150 ms,
+// Run the tool. A bad setting shows as a warning, not as an error.
+function safeRun(...args) {
+  try { return tool.run(...args); }
+  catch (e) {
+    if (!(e instanceof UserError)) console.error(e);
+    return { text: "", warn: e instanceof UserError ? e.message : "Unexpected error: " + e.message };
+  }
+}
+
+function convertText() {
+  const lines = inp.value === "" ? 0 : inp.value.replace(/\n$/, "").split("\n").length;
+  const o = opts[tool.id], info = source ? [source] : [];
+  if (lines) info.push(`${lines} line${lines === 1 ? "" : "s"}`);
+  if (lines && o.inDelim === "auto") info.push(`detected: ${delimLabel(detectDelimiter(inp.value))}`);
+  $("inInfo").textContent = info.join(" - ");
+  if (inp.value.trim() === "") return { text: "", info: "Paste data on the left to convert it.", warn: "" };
+  return safeRun(inp.value, o);
+}
+
+// Venn tab: the tool reads all the lists and lists the items of the chosen regions.
+function convertLists() {
+  const o = opts[tool.id];
+  const res = safeRun(lists.map((l) => l.box.value), o, selected);
+  const view = res.view || null;
+  if (view) selected = view.selected;
+  vennView = view;
+  drawVenn(view);
+  const saveable = !!view && view.sets.some((s) => s.total);
+  $("saveSvg").disabled = $("savePng").disabled = !saveable;
+  lists.forEach((l, i) => {
+    l.label.textContent = listName(o, i);
+    const n = view?.lists[i];
+    const info = i === 0 && source ? [source] : [];
+    if (n) {
+      info.push(`${n.count} item${n.count === 1 ? "" : "s"}`);
+      if (n.repeats) info.push(`${n.repeats} repeated`);
+      if (n.count && o.inDelim === "auto") info.push(`detected: ${delimLabel(n.delim)}`);
+    }
+    l.info.textContent = info.join(" - ");
+  });
+  return res;
+}
+
+// The diagram is built once for each set of circles. After that only the texts and the marks change,
+// so a key press on a region does not lose the focus.
+let vennKey = "";
+function vennMarkup(lay) {
+  const { r, circles, regions, names, height } = lay;
+  const ring = (c) => `M${c.x - r} ${c.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+  let defs = "", fills = "", rings = "", areas = "", counts = "", labels = "";
+  circles.forEach((c, p) => {
+    defs += `<clipPath id="vin${p}"><path d="${ring(c)}"/></clipPath>`
+      + `<clipPath id="vout${p}"><path clip-rule="evenodd" d="M0 0H${WIDTH}V${height}H0z${ring(c)}"/></clipPath>`;
+    fills += `<path class="fill s${c.idx + 1}" d="${ring(c)}"/>`;
+    rings += `<path class="ring s${c.idx + 1}" d="${ring(c)}"/>`;
+    labels += `<text class="name s${c.idx + 1}" x="${names[p][0]}" y="${names[p][1]}" text-anchor="${names[p][2]}"></text>`;
+  });
+  // A region is the rectangle clipped by every circle it is in, and by the outside of every other circle.
+  for (const g of regions) {
+    const clips = circles.map((_, p) => `${g.pos.includes(p) ? "vin" : "vout"}${p}`);
+    areas += `<g class="area" data-id="${g.id}" role="button" tabindex="0" aria-pressed="false"><title></title>`
+      + clips.map((id) => `<g clip-path="url(#${id})">`).join("") + `<rect width="${WIDTH}" height="${height}"/>`
+      + "</g>".repeat(clips.length) + "</g>";
+    counts += `<text class="n" data-id="${g.id}" x="${g.x.toFixed(1)}" y="${g.y.toFixed(1)}"></text>`;
+  }
+  return `<defs>${defs}</defs>${fills}${areas}${rings}${counts}${labels}`;
+}
+
+// view is null when the tool gave an error: the diagram stays, the numbers go.
+function drawVenn(view) {
+  const svg = $("venn");
+  const lay = layout(view ? view.active : [0, 1, 2]);
+  const key = lay.circles.map((c) => c.idx).join();
+  if (key !== vennKey) {
+    svg.setAttribute("viewBox", `0 0 ${WIDTH} ${lay.height}`);
+    svg.innerHTML = vennMarkup(lay);
+    vennKey = key;
+  }
+  const byId = new Map((view?.regions ?? []).map((g) => [g.id, g]));
+  for (const a of svg.querySelectorAll(".area")) {
+    a.firstChild.textContent = byId.get(a.dataset.id)?.title ?? "";
+    a.setAttribute("aria-pressed", String(!!view && view.selected.includes(a.dataset.id)));
+  }
+  for (const t of svg.querySelectorAll(".n")) {
+    const g = byId.get(t.dataset.id);
+    t.textContent = g ? g.count : "-";
+    t.classList.toggle("zero", !!g && g.count === 0);
+    t.classList.toggle("sel", !!view && view.selected.includes(t.dataset.id));
+  }
+  svg.querySelectorAll(".name").forEach((t, p) => {
+    const s = view?.sets[p];
+    t.textContent = s ? `${shortName(s.name)} (${s.total})` : "";
+  });
+}
+
+// A plain click picks one region (a second click clears it). With Shift, Ctrl or Cmd, or with
+// "Select several" ticked, a click adds the region to the others or takes it out again.
+function pickRegion(id, add) {
+  const has = selected.includes(id);
+  if (add || $("multi").checked) selected = has ? selected.filter((x) => x !== id) : [...selected, id];
+  else selected = has && selected.length === 1 ? [] : [id];
+  convert();
+}
+const adds = (e) => e.shiftKey || e.ctrlKey || e.metaKey;
+$("venn").addEventListener("click", (e) => {
+  const a = e.target.closest(".area");
+  if (a) pickRegion(a.dataset.id, adds(e));
+});
+$("venn").addEventListener("keydown", (e) => {
+  const a = e.target.closest(".area");
+  if (a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickRegion(a.dataset.id, adds(e)); }
+});
+$("selAll").addEventListener("click", () => { selected = (vennView?.regions ?? []).map((g) => g.id); convert(); });
+$("selNone").addEventListener("click", () => { selected = []; convert(); });
+
+// Save the diagram. SVG is the text of vennSvg(), PNG is the same picture drawn on a canvas.
+// The background and the width come from the options.
+const saveLook = () => ({ background: opts.venn.saveBg, width: Number(opts.venn.saveWidth) });
+$("saveSvg").addEventListener("click", () => {
+  saveBlob(new Blob([vennSvg(vennView, saveLook())], { type: "image/svg+xml;charset=utf-8" }), imageName(source, "svg"));
+});
+$("savePng").addEventListener("click", () => {
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    canvas.toBlob((b) => b && saveBlob(b, imageName(source, "png")), "image/png");
+  };
+  img.onerror = () => { status.textContent = "Could not make the PNG. Try a smaller width, or save the SVG."; status.classList.add("warn"); };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(vennSvg(vennView, saveLook()));
+});
+
+// Convert on the next frame. A large input (over 200 000 characters, all lists together) converts at most every 150 ms,
 // so typing in it stays smooth while a conversion takes a second.
 function schedule() {
   if (pending) return;
   pending = true;
   const go = () => { pending = false; convert(); };
-  if (inp.value.length > 200000) setTimeout(go, 150);
+  const size = tool.lists ? lists.reduce((n, l) => n + l.box.value.length, 0) : inp.value.length;
+  if (size > 200000) setTimeout(go, 150);
   else requestAnimationFrame(go);
 }
 
@@ -288,13 +421,16 @@ function updateDownload() {
   btn.disabled = out.value === "";
   btn.title = btn.disabled ? "Download the output" : `Download ${currentName()}`;
 }
-function download() {
-  const { name, body } = downloadFile(out.value, source, opts[tool.id].outDelim);
+function saveBlob(blob, name) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+  a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function download() {
+  const { name, body } = downloadFile(out.value, source, opts[tool.id].outDelim);
+  saveBlob(new Blob([body], { type: "text/plain;charset=utf-8" }), name);
 }
 
 let copyTimer = 0;
@@ -313,9 +449,10 @@ inp.addEventListener("input", (e) => { record(TYPING.includes(e.inputType)); sch
 inp.addEventListener("beforeinput", (e) => {
   if (e.inputType === "historyUndo" || e.inputType === "historyRedo") { e.preventDefault(); step(e.inputType === "historyUndo" ? -1 : 1); }
 });
-// Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y work anywhere, except when editing the output or an option field.
+// Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y work anywhere, except when editing the output, lists 2 and 3 or an option field.
 addEventListener("keydown", (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target === out || e.target.matches?.("input[type=text], input[type=number]")) return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target === out || lists.slice(1).some((l) => l.box === e.target)
+    || e.target.matches?.("input[type=text], input[type=number]")) return;
   const k = e.key.toLowerCase();
   if (k === "z" || (k === "y" && !e.metaKey)) { e.preventDefault(); step(k === "z" && !e.shiftKey ? -1 : 1); }
 });
@@ -332,13 +469,23 @@ $("download").addEventListener("click", download);
 $("auto").addEventListener("change", persist);
 $("useAsInput").addEventListener("click", () => setInput(out.value, source));
 $("clear").addEventListener("click", () => setInput(""));
-$("example").addEventListener("click", () => {
-  const ex = tool.example;
-  setInput(typeof ex === "function" ? ex(opts[tool.id]) : ex);
+for (const id of ["example", "example2"]) $(id).addEventListener("click", () => {
+  let ex = tool.example;
+  if (typeof ex === "function") ex = ex(opts[tool.id]);
+  // A tool with more lists gives an array: list 1 goes in the shared input box.
+  if (Array.isArray(ex)) { lists.slice(1).forEach((l, i) => { l.box.value = ex[i + 1] ?? ""; }); ex = ex[0]; }
+  setInput(ex);
 });
-$("paste").addEventListener("click", async () => {
-  try { const text = await navigator.clipboard.readText(); justPasted = true; setInput(text); }
+async function pasteFrom(set) {
+  try { set(await navigator.clipboard.readText()); }
   catch { status.textContent = "Clipboard access was blocked. Click in the input box and press Ctrl+V."; status.classList.add("warn"); }
+}
+$("paste").addEventListener("click", () => pasteFrom((text) => { justPasted = true; setInput(text); }));
+// Lists 2 and 3 (Venn tab) have no history and no file button: just paste, clear and type.
+lists.slice(1).forEach(({ box }, i) => {
+  $("paste" + (i + 2)).addEventListener("click", () => pasteFrom((text) => { box.value = text; convert(); }));
+  $("clear" + (i + 2)).addEventListener("click", () => { box.value = ""; convert(); });
+  box.addEventListener("input", schedule);
 });
 addEventListener("hashchange", () => select(location.hash.slice(1)));
 

@@ -52,6 +52,9 @@ export function downloadName(source, outDelim) {
   return `${(source || "clipconvert").replace(/\.[^.]*$/, "")}-converted.${ext}`;
 }
 
+// The name of a saved diagram: data.csv gives data-venn.svg.
+export const imageName = (source, ext) => `${(source || "clipconvert").replace(/\.[^.]*$/, "")}-venn.${ext}`;
+
 // The file to save: its name, and its text with a final newline.
 export function downloadFile(text, source, outDelim) {
   return { name: downloadName(source, outDelim), body: text.endsWith("\n") ? text : text + "\n" };

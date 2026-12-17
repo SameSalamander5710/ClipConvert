@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHistory, tabSize, numberValue, downloadName, downloadFile } from "../assets/state.js";
+import { createHistory, tabSize, numberValue, downloadName, downloadFile, imageName } from "../assets/state.js";
 
 // A clock we move by hand, to test typing merges.
 const clock = () => { let t = 1000; return { now: () => t, tick: (ms) => { t += ms; } }; };
@@ -77,4 +77,9 @@ test("numberValue: 0 is a value, an empty field gives the default", () => {
   assert.equal(numberValue(0, 3), 0);
   assert.equal(numberValue(7, 3), 7);
   assert.equal(numberValue(NaN, 3), 3);
+});
+
+test("diagram file name keeps the loaded name", () => {
+  assert.equal(imageName("data.csv", "svg"), "data-venn.svg");
+  assert.equal(imageName("", "png"), "clipconvert-venn.png");
 });

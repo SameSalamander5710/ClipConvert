@@ -7,6 +7,8 @@ import clean from "../assets/tools/clean.js";
 import prefix from "../assets/tools/prefix.js";
 import extract from "../assets/tools/extract.js";
 import find from "../assets/tools/find.js";
+import venn, { layout, listName, vennSvg, shortName } from "../assets/tools/venn.js";
+import { UserError } from "../assets/core.js";
 
 const run = (tool, text, o = {}) => {
   const full = {};
@@ -379,4 +381,149 @@ test("find: nothing to find, no match, and a bad pattern are explained", () => {
   assert.equal(run(find, SAMPLES).text, SAMPLES);
   assert.match(run(find, SAMPLES, { find: "zzz" }).info, /No cell matched/);
   assert.throws(() => run(find, SAMPLES, { find: "(", regex: true }), /Not a valid pattern/);
+});
+
+// Venn diagram. texts are the lists, region is the id of a region to list (or an array of ids).
+const runVenn = (texts, o = {}, region = []) => {
+  const full = {};
+  for (const d of venn.options) full[d.id] = d.default;
+  return venn.run(texts, { ...full, ...o }, [].concat(region));
+};
+const counts = (r) => Object.fromEntries(r.view.regions.map((g) => [g.id, g.count]));
+
+test("venn: counts every region of the example", () => {
+  const r = runVenn(venn.example());
+  assert.deepEqual(counts(r), { 1: 3, 2: 2, 12: 1, 3: 2, 13: 1, 23: 1, 123: 2 });
+  assert.deepEqual(r.view.active, [0, 1, 2]);
+  assert.deepEqual(r.view.sets.map((s) => s.total), [7, 6, 6]);
+});
+test("venn: lists the items of the chosen region, in input order", () => {
+  const ex = venn.example();
+  assert.equal(runVenn(ex, {}, "1").text, "apple\ndate\nelderberry");
+  assert.equal(runVenn(ex, {}, "123").text, "cherry\nfig");
+  assert.equal(runVenn(ex, {}, "23").text, "kiwi");
+  assert.equal(runVenn(ex).text, "");
+});
+test("venn: output delimiter applies to the listed items", () => {
+  assert.equal(runVenn(venn.example(), { outDelim: "comma" }, "123").text, "cherry,fig");
+  assert.equal(runVenn(venn.example(), { outDelim: "tab" }, "123").text, "cherry\tfig");
+});
+test("venn: every list has its own auto-detected delimiter", () => {
+  const r = runVenn(["a, b, c", "b\nc\nd", "c;d;e"]);
+  assert.deepEqual(r.view.lists.map((l) => l.count), [3, 3, 3]);
+  assert.deepEqual(counts(r), { 1: 1, 2: 0, 12: 1, 3: 1, 13: 0, 23: 1, 123: 1 });
+});
+test("venn: input delimiter setting is the same for all lists", () => {
+  const r = runVenn(["a|b", "b|c", ""], { inDelim: "pipe" }, "12");
+  assert.equal(r.text, "b");
+});
+test("venn: repeats, empty cells and spaces are ignored", () => {
+  const r = runVenn(["a\n a \n\nb\na", "b", ""]);
+  assert.equal(r.view.lists[0].count, 2);
+  assert.equal(r.view.lists[0].repeats, 2);
+  const raw = runVenn(["a\n a", "", ""], { trim: false });
+  assert.equal(raw.view.lists[0].count, 2);
+});
+test("venn: ignore case merges items and keeps the first spelling", () => {
+  const r = runVenn(["Apple\nBob", "apple\nbob\nCarl", ""], { ignoreCase: true }, "12");
+  assert.equal(r.text, "Apple\nBob");
+  assert.equal(runVenn(["Apple", "apple", ""], {}, "12").text, "");
+});
+test("venn: two lists draw two circles, in any pair of lists", () => {
+  const two = runVenn(["a\nb", "b\nc", ""]);
+  assert.deepEqual(two.view.regions.map((g) => g.id).sort(), ["1", "12", "2"]);
+  const split = runVenn(["a\nb", "", "b\nc"], {}, "13");
+  assert.deepEqual(split.view.regions.map((g) => g.id).sort(), ["1", "13", "3"]);
+  assert.equal(split.text, "b");
+  assert.equal(split.view.sets[1].name, "List 3");
+});
+test("venn: one list or none still gives two circles", () => {
+  assert.deepEqual(runVenn(["a", "", ""]).view.active, [0, 1]);
+  assert.deepEqual(runVenn(["", "", "a"]).view.active, [0, 2]);
+  assert.deepEqual(runVenn(["", "", ""]).view.active, [0, 1]);
+});
+test("venn: a region that is not drawn is dropped", () => {
+  const r = runVenn(["a", "a", ""], {}, "3");
+  assert.deepEqual(r.view.selected, []);
+  assert.equal(r.text, "");
+});
+test("venn: several regions list together, each item once, in input order", () => {
+  const ex = venn.example();
+  const r = runVenn(ex, {}, ["23", "1", "123"]);
+  assert.equal(r.text, "apple\ncherry\ndate\nelderberry\nfig\nkiwi");
+  assert.equal(r.info, "3 regions: 6 items");
+  assert.deepEqual(r.view.selected, ["1", "23", "123"]);
+  assert.equal(runVenn(ex, {}, ["12", "12"]).text, "banana");
+});
+test("venn: all regions together give the union of the lists", () => {
+  const ex = venn.example();
+  const all = runVenn(ex).view.regions.map((g) => g.id);
+  const r = runVenn(ex, { outDelim: "comma" }, all);
+  assert.equal(r.text.split(",").length, 12);
+  assert.equal(r.info, "7 regions: 12 items");
+});
+test("venn: only the drawn regions of a selection are kept", () => {
+  const r = runVenn(["a", "a", ""], {}, ["12", "3", "23"]);
+  assert.deepEqual(r.view.selected, ["12"]);
+  assert.equal(r.text, "a");
+});
+test("venn: saved SVG holds the counts, the names and no page style", () => {
+  const svg = vennSvg(runVenn(venn.example(), { name1: "Fruit & <veg>" }).view);
+  assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 400 380"/);
+  assert.equal((svg.match(/<circle /g) || []).length, 3);
+  assert.match(svg, /Fruit &amp; &lt;veg&gt; \(7\)/);
+  assert.match(svg, />3<\/text>/);
+  assert.doesNotMatch(svg, /var\(|class=/);
+  assert.equal((vennSvg(runVenn(["a", "b", ""]).view).match(/<circle /g) || []).length, 2);
+});
+test("venn: saved SVG follows the background and width settings", () => {
+  const view = runVenn(venn.example()).view;
+  const white = vennSvg(view);
+  assert.match(white, /<rect width="400" height="380" fill="#fff"\/>/);
+  assert.match(white, /width="1600" height="1520"/);
+  const clear = vennSvg(view, { background: "transparent", width: 800 });
+  assert.doesNotMatch(clear, /<rect/);
+  assert.match(clear, /fill="#18212d"/);
+  assert.match(clear, /width="800" height="760"/);
+  const dark = vennSvg(view, { background: "dark" });
+  assert.match(dark, /<rect [^>]*fill="#181f29"/);
+  assert.match(dark, /fill="#e6ebf2"/);
+  assert.doesNotMatch(dark, /#18212d/);
+  assert.match(vennSvg(view, { background: "nope" }), /fill="#fff"/);
+  assert.match(vennSvg(view, { width: "abc" }), /width="1600"/);
+  assert.match(vennSvg(view, { width: 99999 }), /width="8000"/);
+  assert.deepEqual(venn.options.find((d) => d.id === "saveBg").choices.map((c) => c[0]), ["white", "transparent", "dark"]);
+});
+test("venn: long names are shortened", () => {
+  assert.equal(shortName("short"), "short");
+  assert.equal(shortName("x".repeat(30)), "x".repeat(19) + "...");
+});
+test("venn: info names the region, or says what to do", () => {
+  assert.match(runVenn(["", "", ""]).info, /Paste/);
+  assert.match(runVenn(venn.example()).info, /Click a region/);
+  assert.equal(runVenn(venn.example(), {}, "1").info, "Only in List 1: 3 items");
+  assert.equal(runVenn(venn.example(), {}, "23").info, "In List 2 and List 3 only: 1 item");
+  assert.equal(runVenn(venn.example(), {}, "123").info, "In List 1, List 2 and List 3: 2 items");
+  assert.equal(runVenn(["a", "a", ""], {}, "12").info, "In List 1 and List 2: 1 item");
+});
+test("venn: list names come from the options", () => {
+  const r = runVenn(venn.example(), { name1: " Fruit ", name3: "Mine" }, "13");
+  assert.equal(r.info, "In Fruit and Mine only: 1 item");
+  assert.deepEqual(r.view.sets.map((s) => s.name), ["Fruit", "List 2", "Mine"]);
+  assert.equal(listName({}, 1), "List 2");
+});
+test("venn: a custom delimiter must be typed", () => {
+  assert.throws(() => runVenn(["a", "b", ""], { inDelim: "custom" }), UserError);
+});
+test("venn: each count sits inside its own region of the diagram", () => {
+  for (const active of [[0, 1, 2], [0, 1], [0, 2]]) {
+    const lay = layout(active);
+    for (const g of lay.regions) {
+      lay.circles.forEach((c, p) => {
+        const inside = Math.hypot(g.x - c.x, g.y - c.y) < lay.r - 10;
+        const outside = Math.hypot(g.x - c.x, g.y - c.y) > lay.r + 10;
+        assert.ok(g.pos.includes(p) ? inside : outside, `region ${g.id} point vs circle ${p}`);
+      });
+    }
+  }
 });

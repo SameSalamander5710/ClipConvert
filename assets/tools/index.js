@@ -6,5 +6,6 @@ import find from "./find.js";
 import breaks from "./breaks.js";
 import clean from "./clean.js";
 import reshape from "./reshape.js";
+import venn from "./venn.js";
 
-export default [delimiter, prefix, extract, find, breaks, clean, reshape];
+export default [delimiter, prefix, extract, find, breaks, clean, reshape, venn];
